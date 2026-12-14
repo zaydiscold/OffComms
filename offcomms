@@ -1,0 +1,53 @@
+#!/bin/bash
+# Each invocation owns a single local recording session.
+set -euo pipefail
+dir="$HOME/Library/Application Support/OffComms/sessions"
+umask 077
+
+finish() {
+    [[ -d "$dir/$id" ]] || return 0
+    [[ ! -L "$dir/$id" ]] || return 1
+    # Remove the UUID from discovery atomically before cleaning up the acknowledgement.
+    local retired="$dir/.finished-$id-$$"
+    mv "$dir/$id" "$retired" || { [[ ! -d "$dir/$id" ]] && return 0; return 1; }
+    rm -f "$retired/ack"
+    rmdir "$retired"
+}
+
+case "${1:-}" in
+  begin|run)
+    if [[ $1 == run && $# -lt 2 ]]; then echo 'Pass a command to run.' >&2; exit 2; fi
+    mkdir -p "$dir"
+    id=$(uuidgen)
+    trap 'finish || true' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    trap 'exit 129' HUP
+    mkdir "$dir/$id"
+    for ((i=0; i<100; i++)); do
+      if [[ -f "$dir/$id/ack" && "$(cat "$dir/$id/ack")" == muted ]]; then
+        if [[ $1 == run ]]; then
+          shift
+          "$@"
+        else
+          echo "$id"
+          trap - EXIT
+        fi
+        exit 0
+      fi
+      sleep 0.02
+    done
+    echo "Mute was not confirmed. Check that OffComms is running. Do not start recording." >&2
+    exit 1 ;;
+  end)
+    id=${2:-}
+    [[ "$id" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]] || { echo "Pass the ID returned by begin." >&2; exit 2; }
+    finish ;;
+  list)
+    if [[ -d "$dir" ]]; then
+      for item in "$dir"/*; do
+        if [[ -d "$item" ]]; then basename "$item"; fi
+      done
+    fi ;;
+  *) echo 'Usage: offcomms begin | end <session-id> | run <command> [args...] | list' >&2; exit 2 ;;
+esac

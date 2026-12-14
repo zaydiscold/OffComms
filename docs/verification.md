@@ -1,0 +1,24 @@
+# Verification for 0.6.0
+
+Checked on an Apple Silicon Mac on December 14, 2026. The universal build contains Intel code as well. Intel hardware, the oldest supported OS and live Windows calls remain untested.
+
+## Reproduce
+
+- Run `Tests/offline.sh` for the gate reference model, sample conversion, detector failures, app discovery, command ancestry, overlapping sessions, mute ownership and playback restoration. The suite passed, including 15,000 variable-size gate cycles.
+- Run `Tests/threads.sh` for a separate ThreadSanitizer pass. Concurrent driver transfers, timestamps and 20,000 reconnects passed. The installed signed driver also passed the isolated harness below. This loads the binary in a test process. It does not test the system audio service.
+- Run `Tools/check-release.sh` with the release build directory present. The signed image and application passed Gatekeeper with a stapled notarization ticket. The two folders in the mounted image resolved to Applications and the system HAL directory. Strict signature checks passed on the app and driver.
+- See [Windows](../Windows/README.md) for the command-line experiment. Six simulated test groups and both Windows cross-builds passed. Windows has no delayed audio gate.
+
+```sh
+mkdir -p build
+xcrun clang -std=c11 -O2 -Wall -Wextra -Werror -framework CoreAudio -framework CoreFoundation Tests/Driver.c -o build/release-driver-test
+build/release-driver-test /Library/Audio/Plug-Ins/HAL/OffComms.driver/Contents/MacOS/OffCommsDriver
+```
+
+## Live testing
+
+Disconnect from calls and stop streaming first. With the driver loaded and OffComms quit, `Tests/live.sh`, `Tests/active.sh` and `Tests/integration.sh` exercise the virtual input with synthetic tones. Never run them while someone is listening. `Tests/command-input.sh` starts a separate virtual mic reader and discards all buffers.
+
+With OffComms running, Hex idle and optional playback reduction off, `Tests/observe.sh --hooks` checks for signal, silence and recovery using the virtual mic. This measures settled windows and cannot prove the beginning or end of speech was private. A previous build passed two such windows with zero nonzero samples over 82,432 muted frames. The new version opens the physical input on demand, so it needs its own live checks.
+
+For a real call, ask a consenting listener to verify first and last words, quick taps, cancellation, overlapping recordings, leave and rejoin, manually muted entry, audio device fallback, and sleep and wake. Check OBS separately. Do not claim receiver verification based on a local test. Live Discord restoration and Teams calls remain unverified.
