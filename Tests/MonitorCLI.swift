@@ -27,7 +27,7 @@ import AppKit
         }
         func command(_ args: [String]) throws -> String {
             let p = Process()
-            p.executableURL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("offcomms")
+            p.executableURL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("turnoff")
             let pipe = Pipe()
             p.standardOutput = pipe
             p.arguments = args

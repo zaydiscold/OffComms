@@ -105,14 +105,18 @@ int main(int argc, char **argv) {
     CHECK(argc == 2);
     void *bundle = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
     if (!bundle) { fprintf(stderr, "%s\n", dlerror()); return 1; }
-    void *(*factory)(CFAllocatorRef, CFUUIDRef) = dlsym(bundle, "OffCommsDriverCreate");
+    void *(*factory)(CFAllocatorRef, CFUUIDRef) = dlsym(bundle, "TurnOffDriverCreate");
     CHECK(factory && factory(NULL, NULL) == NULL);
     driver = factory(NULL, kAudioServerPlugInTypeUUID);
     AudioServerPlugInHostInterface host = {0};
     CHECK(driver && (*driver)->Initialize(driver, &host) == noErr);
     mic = resolve(CFSTR("wtf.zayd.offcomms.microphone"));
     sink = resolve(CFSTR("wtf.zayd.offcomms.microphone.sink"));
-    CHECK(mic && sink && mic != sink && !resolve(CFSTR("not.offcomms")));
+    CHECK(mic && sink && mic != sink && !resolve(CFSTR("not.turnoff")));
+    CFStringRef name = NULL;
+    get(mic, kAudioObjectPropertyName, kAudioObjectPropertyScopeGlobal, &name, sizeof name);
+    CHECK(name && CFEqual(name, CFSTR("TurnOff")));
+    CFRelease(name);
     inputStream = inspect(mic, true);
     outputStream = inspect(sink, false);
     run(mic, true);

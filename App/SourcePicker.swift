@@ -15,7 +15,7 @@ struct SourcePicker: View {
     var body: some View {
         VStack(alignment:.leading,spacing:13) {
             Text("What do you dictate into?").font(.title2.bold())
-            Text("Choose what should silence the call. OffComms checks microphone activity on this Mac.").foregroundStyle(.secondary)
+            Text("Choose what should silence the call. TurnOff checks microphone activity on this Mac.").foregroundStyle(.secondary)
             TextField("Search installed apps and commands",text:$query).textFieldStyle(.roundedBorder)
             if loading {
                 ProgressView("Looking for apps…").frame(maxWidth:.infinity,maxHeight:.infinity)
@@ -89,9 +89,9 @@ struct SetupCheck: View {
     var body: some View {
         VStack(alignment:.leading,spacing:14) {
             Text("Check your setup").font(.title2.bold())
-            Label(model.running ? "Using \(model.input)" : "Start OffComms to check the microphone",
+            Label(model.running ? "Using \(model.input)" : "Start TurnOff to check the microphone",
                   systemImage:model.running ? "mic.fill" : "exclamationmark.triangle")
-            Text("1. Keep your usual mic in your dictation app and OBS. Choose OffComms as the mic in the call app.")
+            Text("1. Keep your usual mic in your dictation app and OBS. Choose TurnOff as the mic in the call app.")
             ForEach(CallApp.allCases,id:\.rawValue) { app in
                 let route = model.running ? (model.snap.routes[app] ?? .inactive) : .unknown
                 HStack {
@@ -101,17 +101,24 @@ struct SetupCheck: View {
                     case .other: Text("Another mic · unprotected").foregroundStyle(.orange)
                     case .unknown: Text("Can’t verify input").foregroundStyle(.orange)
                     case .inactive: Text("No active input detected").foregroundStyle(.secondary)
-                    case .offcomms: Text("Using OffComms").foregroundStyle(.mint)
+                    case .turnoff: Text("Using TurnOff").foregroundStyle(.mint)
                     }
                 }
             }
             Text("2. Open a private mic test in your call app. Speak, then dictate. Its meter should go quiet while you dictate and come back afterward.")
-            Text(model.running ? model.snap.reason : "OffComms is stopped").fontWeight(.medium).foregroundStyle(.mint)
+            Text(model.running ? model.snap.reason : "TurnOff is stopped").fontWeight(.medium).foregroundStyle(.mint)
             Text("A quiet input here can’t confirm what another person hears. Test both ends of a sentence before relying on it.")
                 .font(.caption).foregroundStyle(.secondary)
             Divider()
-            Link("Setup guide and updates", destination:URL(string:"https://github.com/zaydiscold/OffComms#install")!)
-            Toggle("Open OffComms at login",isOn:Binding(get:{ login == .enabled || login == .requiresApproval },set:{ enable in
+            Link("Setup guide and updates", destination:URL(string:"https://github.com/zaydiscold/TurnOff#install")!)
+            if FileManager.default.fileExists(atPath:"/Applications/OffComms.app") {
+                Text("Remove the old OffComms app after your call. If it opened at login, switch that off there before enabling it here.")
+                    .font(.caption).foregroundStyle(.orange)
+                Button("Show old copy") {
+                    NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath:"/Applications/OffComms.app")])
+                }
+            }
+            Toggle("Open TurnOff at login",isOn:Binding(get:{ login == .enabled || login == .requiresApproval },set:{ enable in
                 do {
                     if enable { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
                     issue = nil

@@ -10,7 +10,7 @@ enum CommandInput {
         let reader = Process(), pipe = Pipe()
         reader.executableURL = URL(fileURLWithPath:CommandLine.arguments[1])
         reader.standardInput = pipe
-        let profile = Profile(name:"Reader",bundleID:"cli:offcomms-reader",enabled:true)
+        let profile = Profile(name:"Reader",bundleID:"cli:turnoff-reader",enabled:true)
         var watch = Inputs.WatchList()
         func waitFor(_ expected: Bool) -> Bool {
             for _ in 0..<100 {

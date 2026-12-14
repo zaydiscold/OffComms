@@ -7,13 +7,14 @@ struct Panel: View {
     @ObservedObject var model: Controller
     private var color: Color { !model.running ? .secondary : model.snap.muted || model.snap.route == .other ? amber : mint }
     @State private var showInfo = false
+    @State private var showSessions = false
     @State private var choosing = false
     @State private var setup = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var launching = !CommandLine.arguments.contains("--background")
 
     @ViewBuilder var body: some View {
-        if !model.running && model.error != nil && Inputs.driver == nil {
+        if !model.running && model.error != nil && (model.duplicateDriver || Inputs.driver == nil) {
             MicrophoneSetup(model:model)
         } else {
             controls
@@ -35,6 +36,10 @@ struct Panel: View {
                     if model.running { model.stop() } else { model.start() }
                 }.controlSize(.large).disabled(model.waiting)
             }
+            if model.legacyDriver {
+                Text("Your call mic still appears as OffComms. Keep it selected. To rename it, replace the old driver after your call and restart.")
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false, vertical:true)
+            }
             if let issue = model.configError ?? model.error {
                 HStack {
                     Text(issue).foregroundStyle(amber).fixedSize(horizontal: false, vertical: true)
@@ -53,7 +58,7 @@ struct Panel: View {
                     Image(systemName: "arrow.right").foregroundStyle(.tertiary)
                     Spacer()
                     Image(systemName: "mic.circle").foregroundStyle(color)
-                    Text("OffComms").fontWeight(.medium)
+                    Text("TurnOff").fontWeight(.medium)
                 }
                 Divider()
                 HStack {
@@ -108,11 +113,15 @@ struct Panel: View {
                 Button("Reload") { model.reload() }
                 Button { showInfo.toggle() } label: { Image(systemName:"info.circle") }.buttonStyle(.plain)
                     .popover(isPresented: $showInfo) {
-                        Text("Hex uses Fn and recording status. Other apps trigger on any detected mic use, including voice calls. Use a session hook for tools that always keep their mic open. OffComms adds 120 ms of delay to the call feed. Always test before sharing sensitive audio.").padding().frame(width: 300)
+                        Text("Hex uses Fn and recording status. Other apps trigger on any detected mic use, including voice calls. Use a session hook for tools that always keep their mic open. TurnOff adds 120 ms of delay to the call feed. Always test before sharing sensitive audio.").padding().frame(width: 300)
                     }
                 Spacer()
-                if model.snap.hookCount > 0 { Text("×\(model.snap.hookCount)").foregroundStyle(amber).help("External sessions") }
-                Button("Quit OffComms") { NSApp.terminate(nil) }.buttonStyle(.plain).foregroundStyle(.secondary)
+                if model.snap.hookCount > 0 {
+                    Button("×\(model.snap.hookCount)") { showSessions = true }
+                        .foregroundStyle(amber).accessibilityLabel("Inspect recording sessions")
+                        .popover(isPresented:$showSessions) { SessionList() }
+                }
+                Button("Quit TurnOff") { NSApp.terminate(nil) }.buttonStyle(.plain).foregroundStyle(.secondary)
             }.controlSize(.small)
         }.padding(22).frame(width: 438)
              .background(Color(red:0.057,green:0.062,blue:0.069)).tint(mint).preferredColorScheme(.dark)
@@ -206,7 +215,7 @@ private struct DuringDictation: View {
                         Toggle("Mute in Discord",isOn:$model.nativeEnabled).labelsHidden()
                             .help("Also press Discord’s mute control. Requires Accessibility access and an English Discord desktop app.")
                     }
-                    Text("Turn this on to change Discord’s mute icon too. Requires Accessibility access.")
+                    Text("For Discord’s mute icon, select TurnOff as its mic and allow Accessibility.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                     Divider()
                     HStack {
@@ -241,5 +250,54 @@ private struct DuringDictation: View {
             }.toggleStyle(.switch).controlSize(.small)
              .padding(13).modifier(Surface())
         }
+    }
+}
+
+private struct SessionList: View {
+    @State private var ids = [String]()
+    @State private var selected: String?
+    @State private var failed = false
+
+    private func refresh() {
+        do { ids = try Store.sessionIDs().sorted() }
+        catch { failed = true }
+    }
+    var body: some View {
+        VStack(alignment:.leading,spacing:10) {
+            Text("Recording sessions").font(.headline)
+            Text("Only end a session you started, after its recorder has stopped. Ending the last session can reopen the call mic.")
+                .fixedSize(horizontal:false,vertical:true)
+            ScrollView {
+                ForEach(ids,id: \.self) { id in
+                    VStack(alignment:.leading) {
+                        Text(id).font(.system(.caption, design:.monospaced)).textSelection(.enabled)
+                        HStack {
+                            if let date = try? Store.hooks.appendingPathComponent(id).resourceValues(forKeys:[.creationDateKey]).creationDate {
+                                Text(date,style:.relative).font(.caption)
+                            }
+                            Spacer()
+                            Button("End…") { selected = id }
+                        }
+                    }
+                }
+            }.frame(maxHeight:160)
+            if failed { Text("Couldn’t update sessions. Check the session folder.") }
+        }.padding().frame(width:340).onAppear { refresh() }
+        .alert("End this recording session?",isPresented:Binding(get:{ selected != nil },set:{ if !$0 { selected = nil } }),presenting:selected) { id in
+            Button("Cancel",role:.cancel) {}
+            Button("End session",role:.destructive) {
+                guard let url = Bundle.main.url(forResource:"turnoff",withExtension:nil) else { failed = true; return }
+                let process = Process()
+                process.executableURL = url
+                process.arguments = ["end",id]
+                process.terminationHandler = { task in
+                    DispatchQueue.main.async {
+                        failed = task.terminationStatus != 0
+                        refresh()
+                    }
+                }
+                do { try process.run() } catch { failed = true }
+            }
+        } message: { id in Text(id + " may still be recording. Confirm that it has stopped first.") }
     }
 }

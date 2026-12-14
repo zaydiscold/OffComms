@@ -1,7 +1,7 @@
 #!/bin/bash
 # Passive process CPU measurement. Keep the mic route and capture state alike across runs.
 set -euo pipefail
-python3 - "${1:-$(pgrep -x OffComms)}" "${2:-15}" <<'PY'
+python3 - "${1:-$(pgrep -x TurnOff)}" "${2:-15}" <<'PY'
 import subprocess, sys, time
 pid, seconds = int(sys.argv[1]), float(sys.argv[2])
 def read():

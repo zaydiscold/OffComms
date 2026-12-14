@@ -37,7 +37,7 @@ case "${1:-}" in
       fi
       sleep 0.02
     done
-    echo "Mute was not confirmed. Check that OffComms is running. Do not start recording." >&2
+    echo "Mute was not confirmed. Check that TurnOff is running. Do not start recording." >&2
     exit 1 ;;
   end)
     id=${2:-}
@@ -49,5 +49,5 @@ case "${1:-}" in
         if [[ -d "$item" ]]; then basename "$item"; fi
       done
     fi ;;
-  *) echo 'Usage: offcomms begin | end <session-id> | run <command> [args...] | list' >&2; exit 2 ;;
+  *) echo 'Usage: turnoff begin | end <session-id> | run <command> [args...] | list' >&2; exit 2 ;;
 esac

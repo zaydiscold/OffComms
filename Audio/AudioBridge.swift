@@ -140,7 +140,7 @@ private final class TestTone {
 
 /// Call controls from a single serial queue. The two devices exchange audio through AudioGate.
 /// Leaving the physical input as the system default keeps OBS and dictation
-/// on the original signal. Only clients selecting OffComms hear this route.
+/// on the original signal. Only clients selecting TurnOff hear this route.
 final class AudioBridge {
     private var input: DeviceIO?
     private var sink: DeviceIO?
@@ -153,7 +153,7 @@ final class AudioBridge {
     var status: String {
         guard running else { return "Audio stopped" }
         let source = input == nil ? "Test tone" : "Microphone"
-        return muted ? "\(source) silenced" : "\(source) → OffComms"
+        return muted ? "\(source) silenced" : "\(source) → TurnOff"
     }
 
     private var demand: (mic:AudioDeviceID, source:AudioDeviceID)?
@@ -162,7 +162,7 @@ final class AudioBridge {
         stop()
         let mic = Devices.lookup(Devices.uid)
         let sink = Devices.lookup(Devices.uid + ".sink")
-        guard mic != 0, sink != 0 else { throw BridgeError("Install the OffComms microphone first") }
+        guard mic != 0, sink != 0 else { throw BridgeError("Install the TurnOff microphone first") }
         let source = try Devices.defaultInput()
         guard source != 0, source != mic, source != sink else {
             throw BridgeError("Choose a physical microphone in macOS Sound settings")
@@ -177,7 +177,7 @@ final class AudioBridge {
         let sinkID = Devices.lookup(Devices.uid + ".sink")
         let micID = Devices.lookup(Devices.uid)
         guard sinkID != 0, micID != 0 else {
-            throw BridgeError("Install the OffComms audio driver first")
+            throw BridgeError("Install the TurnOff audio driver first")
         }
         let fresh = AudioGate(watchdogMS: tone == nil ? 90 : 0)
         let output = try DeviceIO(sinkID) { _, _, _, list, _ in

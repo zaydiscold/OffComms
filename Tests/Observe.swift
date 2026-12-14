@@ -14,13 +14,13 @@ private struct Counts {
         catch { fputs("\(error)\n",stderr); exit(2) }
     }
     static func observe() throws {
-        guard let input = Inputs.driver, Inputs.uid(input) == Inputs.micUID else { throw Failure("OffComms missing") }
+        guard let input = Inputs.driver, Inputs.uid(input) == Inputs.micUID else { throw Failure("TurnOff missing") }
         let hooks = CommandLine.arguments.dropFirst().first == "--hooks"
         if hooks {
             guard let inputs = Inputs.scan(), inputs.allSatisfy({ ["wtf.zayd.offcomms","anomaly.hex"].contains($0.bundle) }),
                   NSRunningApplication.runningApplications(withBundleIdentifier:"wtf.zayd.offcomms").count == 1, try Store.sessionIDs().isEmpty,
                   Inputs.values(input,kAudioDevicePropertyDeviceIsRunningSomewhere)?.first == 0 else {
-                throw Failure("Requires OffComms with no calls, other recording apps or sessions")
+                throw Failure("Requires TurnOff with no calls, other recording apps or sessions")
             }
         }
         let counts = OSAllocatedUnfairLock(initialState: Counts())
@@ -49,7 +49,7 @@ private struct Counts {
             }
             try window("before",silent:false)
             let command = Process()
-            command.executableURL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("offcomms")
+            command.executableURL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("turnoff")
             command.arguments = ["run","/bin/sleep","2.5"]
             try command.run()
             do {

@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace OffComms;
+namespace TurnOff;
 
 // Only session identity and activity are queried. Capture volume is endpoint-wide.
 internal sealed class Capture : IDisposable

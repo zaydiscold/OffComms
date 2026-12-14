@@ -67,7 +67,7 @@ private final class Mixer: VolumeControl {
         print("PASS Discord playback isolation, process identity, stereo half, mute and format mismatch")
         let b = MockButton()
         let controller = NativeMute(find: { b })
-        func update(_ on:Bool, _ connected:Bool = true) { _ = controller.update(requested:on, route:connected ? .offcomms : .inactive) }
+        func update(_ on:Bool, _ connected:Bool = true) { _ = controller.update(requested:on, route:connected ? .turnoff : .inactive) }
         update(true);update(true)
         precondition(b.isMuted == true && b.presses == 1)
         update(false);update(false)
@@ -82,7 +82,7 @@ private final class Mixer: VolumeControl {
         update(true); b.isMuted = false; update(true); b.isMuted = true; update(false)
         precondition(b.presses == 3 && b.isMuted == true)
         b.isMuted = false
-        _ = controller.update(requested:true,route:.offcomms,stillWanted:{false})
+        _ = controller.update(requested:true,route:.turnoff,stillWanted:{false})
         update(false)
         precondition(b.presses == 3)
         update(true); update(true,false)
@@ -101,7 +101,7 @@ private final class Mixer: VolumeControl {
         print("PASS Discord control model: existing mute, manual override, cancellation, connection loss, inaccessible and failed controls")
         let temporary = MockButton()
         let guarded = NativeMute(find:{temporary})
-        _ = guarded.update(requested:true,route:.offcomms)
+        _ = guarded.update(requested:true,route:.turnoff)
         temporary.voiceConnected = nil
         for route: CallRoute in [.unknown,.other,.inactive] {
             _ = guarded.update(requested:true,route:route)
@@ -160,31 +160,31 @@ private final class Mixer: VolumeControl {
         // Leaving and rejoining mid-dictation keeps the mute until the dictation ends.
         let rejoin = MockButton()
         let r = make(rejoin)
-        _ = r.update(requested:true, route:.offcomms)
+        _ = r.update(requested:true, route:.turnoff)
         rejoin.voiceConnected = false
         _ = r.update(requested:true, route:.inactive); _ = r.update(requested:true, route:.inactive)
         precondition(rejoin.presses == 1 && rejoin.isMuted == true)
         rejoin.voiceConnected = true
-        _ = r.update(requested:true, route:.offcomms)
+        _ = r.update(requested:true, route:.turnoff)
         precondition(rejoin.presses == 1 && rejoin.isMuted == true && r.owner != nil)
-        _ = r.update(requested:false, route:.offcomms)
+        _ = r.update(requested:false, route:.turnoff)
         precondition(rejoin.presses == 2 && rejoin.isMuted == false && !r.busy)
         print("PASS disconnect and rejoin hold the mute until dictation ends")
 
         // A transient unreadable control on release waits, then releases once readable.
         let blip = MockButton()
         let x = make(blip)
-        _ = x.update(requested:true, route:.offcomms)
+        _ = x.update(requested:true, route:.turnoff)
         blip.isMuted = nil
-        precondition(x.update(requested:false, route:.offcomms) == "Check Discord mute")
+        precondition(x.update(requested:false, route:.turnoff) == "Check Discord mute")
         precondition(blip.presses == 1 && x.busy)
         clock.t += 0.5
         blip.isMuted = true
-        precondition(x.update(requested:false, route:.offcomms) == "Ready")
+        precondition(x.update(requested:false, route:.turnoff) == "Ready")
         precondition(blip.presses == 2 && blip.isMuted == false && !x.busy)
 
         // Unreadable past the settle window: give up without pressing.
-        _ = x.update(requested:true, route:.offcomms)
+        _ = x.update(requested:true, route:.turnoff)
         precondition(blip.presses == 3 && x.owner != nil)
         blip.isMuted = nil
         _ = x.update(requested:false, route:.inactive)
@@ -199,7 +199,7 @@ private final class Mixer: VolumeControl {
         let refused = MockButton()
         refused.works = false
         let noPress = NativeMute(find:{refused})
-        _ = noPress.update(requested:true,route:.offcomms)
+        _ = noPress.update(requested:true,route:.turnoff)
         refused.isMuted = true
         refused.works = true
         _ = noPress.update(requested:false,route:.inactive)
@@ -210,50 +210,50 @@ private final class Mixer: VolumeControl {
         let slow = MockButton()
         slow.late = true
         let s = make(slow)
-        precondition(s.update(requested:true, route:.offcomms) == "Check Discord mute")
+        precondition(s.update(requested:true, route:.turnoff) == "Check Discord mute")
         precondition(slow.presses == 1 && s.owner == nil && s.busy)
-        _ = s.update(requested:true, route:.offcomms)
+        _ = s.update(requested:true, route:.turnoff)
         precondition(slow.presses == 1)
         slow.land()
-        precondition(s.update(requested:true, route:.offcomms) == "Muted in Discord" && s.owner != nil)
+        precondition(s.update(requested:true, route:.turnoff) == "Muted in Discord" && s.owner != nil)
         // The release lands late too: observe, never press a second time.
-        _ = s.update(requested:false, route:.offcomms)
+        _ = s.update(requested:false, route:.turnoff)
         precondition(slow.presses == 2 && s.busy)
-        for _ in 0..<4 { clock.t += 0.2; _ = s.update(requested:false, route:.offcomms) }
+        for _ in 0..<4 { clock.t += 0.2; _ = s.update(requested:false, route:.turnoff) }
         precondition(slow.presses == 2, "no double toggle while the release is in flight")
-        _ = s.update(requested:true, route:.offcomms); _ = s.update(requested:false, route:.offcomms)
+        _ = s.update(requested:true, route:.turnoff); _ = s.update(requested:false, route:.turnoff)
         precondition(slow.presses == 2, "a flicker of the request does not re-press")
         slow.land()
-        precondition(s.update(requested:false, route:.offcomms) == "Ready" && !s.busy && slow.isMuted == false)
+        precondition(s.update(requested:false, route:.turnoff) == "Ready" && !s.busy && slow.isMuted == false)
 
         // A press that never lands is not adopted later: a later mute is the user's.
         let never = MockButton()
         never.late = true
         let n = make(never)
-        _ = n.update(requested:true, route:.offcomms)
+        _ = n.update(requested:true, route:.turnoff)
         clock.t += NativeMute.settle + 0.1
-        _ = n.update(requested:true, route:.offcomms)
+        _ = n.update(requested:true, route:.turnoff)
         precondition(!n.busy)
         never.isMuted = true
-        _ = n.update(requested:true, route:.offcomms); _ = n.update(requested:false, route:.offcomms)
+        _ = n.update(requested:true, route:.turnoff); _ = n.update(requested:false, route:.turnoff)
         precondition(never.presses == 1 && never.isMuted == true)
         print("PASS late presses: adopt within the window, no double toggle, no late adoption")
 
         // An unconfirmed release press that never lands expires without a second press.
         let stuck = MockButton()
         let k = make(stuck)
-        _ = k.update(requested:true, route:.offcomms)
+        _ = k.update(requested:true, route:.turnoff)
         stuck.late = true
-        _ = k.update(requested:false, route:.offcomms)
+        _ = k.update(requested:false, route:.turnoff)
         clock.t += NativeMute.settle + 0.1
-        precondition(k.update(requested:false, route:.offcomms) == "Check Discord mute" && !k.busy)
-        _ = k.update(requested:false, route:.offcomms)
+        precondition(k.update(requested:false, route:.turnoff) == "Check Discord mute" && !k.busy)
+        _ = k.update(requested:false, route:.turnoff)
         precondition(stuck.presses == 2 && stuck.isMuted == true)
 
         // Ownership that outlived its window (sleep or quit) is never used to unmute later.
         let asleep = MockButton()
         let z = make(asleep)
-        _ = z.update(requested:true, route:.offcomms)
+        _ = z.update(requested:true, route:.turnoff)
         asleep.isMuted = nil
         _ = z.update(requested:false, route:.inactive)
         clock.t += 3600
@@ -265,19 +265,19 @@ private final class Mixer: VolumeControl {
         // A cancelled attempt pressed nothing, so the next valid request still mutes.
         let flicker = MockButton()
         let f = make(flicker)
-        _ = f.update(requested:true, route:.offcomms, stillWanted:{false})
+        _ = f.update(requested:true, route:.turnoff, stillWanted:{false})
         precondition(flicker.presses == 0)
         _ = f.update(requested:true, route:.unknown)
-        _ = f.update(requested:true, route:.offcomms)
+        _ = f.update(requested:true, route:.turnoff)
         precondition(flicker.presses == 1 && flicker.isMuted == true)
         // The user's own unmute mid-dictation is respected for the rest of it.
         flicker.isMuted = false
-        _ = f.update(requested:true, route:.offcomms); _ = f.update(requested:true, route:.offcomms)
-        _ = f.update(requested:false, route:.offcomms)
+        _ = f.update(requested:true, route:.turnoff); _ = f.update(requested:true, route:.turnoff)
+        _ = f.update(requested:false, route:.turnoff)
         precondition(flicker.presses == 1 && flicker.isMuted == false)
         // Existing mute is never touched, before or after.
         flicker.isMuted = true
-        _ = f.update(requested:true, route:.offcomms); _ = f.update(requested:false, route:.offcomms)
+        _ = f.update(requested:true, route:.turnoff); _ = f.update(requested:false, route:.turnoff)
         precondition(flicker.presses == 1 && flicker.isMuted == true)
         print("PASS cancellation does not consume the attempt, user unmute and existing mute respected")
     }
@@ -292,24 +292,24 @@ private final class Mixer: VolumeControl {
         let sync = DiscordSync(native: NativeMute(find:{b}))
         var notes = [String]()
         let report: (String, Bool) -> Void = { note, _ in notes.append(note) }
-        sync.update(requested:true, route:.offcomms, report:report)
+        sync.update(requested:true, route:.turnoff, report:report)
         spin { notes.last == "Muted in Discord" }
         // The first release read fails; the same request must still be retried.
         b.isMuted = nil
-        sync.update(requested:false, route:.offcomms, report:report)
+        sync.update(requested:false, route:.turnoff, report:report)
         spin { notes.last == "Check Discord mute" }
         b.isMuted = true
         let count = notes.count
-        sync.update(requested:false, route:.offcomms, report:report)
+        sync.update(requested:false, route:.turnoff, report:report)
         spin { notes.count > count }
         precondition(notes.last == "Ready" && b.isMuted == false && b.presses == 2)
         // Once released, identical requests stop polling.
         let settled = notes.count
-        sync.update(requested:false, route:.offcomms, report:report)
+        sync.update(requested:false, route:.turnoff, report:report)
         RunLoop.main.run(until: Date().addingTimeInterval(0.1))
         precondition(notes.count == settled)
         // Stop releases synchronously, retrying a transient read within the window.
-        sync.update(requested:true, route:.offcomms, report:report)
+        sync.update(requested:true, route:.turnoff, report:report)
         spin { notes.last == "Muted in Discord" && b.isMuted == true }
         b.isMuted = nil
         DispatchQueue.global().asyncAfter(deadline:.now() + 0.2) { b.isMuted = true }

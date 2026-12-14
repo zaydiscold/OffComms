@@ -205,7 +205,7 @@ enum CommandSources {
 }
 
 enum CallRoute: Equatable {
-    case unknown, inactive, other, offcomms
+    case unknown, inactive, other, turnoff
 
     static func classify(_ processes: [Inputs.Process]?, for app: CallApp = .discord) -> Self {
         guard let processes else { return .unknown }
@@ -214,6 +214,6 @@ enum CallRoute: Equatable {
         let devices = calls.flatMap(\.devices)
         if devices.contains(where: { $0 != Inputs.micUID && $0 != "unresolved" }) { return .other }
         if calls.contains(where: { $0.devices.isEmpty }) || devices.contains("unresolved") { return .unknown }
-        return .offcomms
+        return .turnoff
     }
 }

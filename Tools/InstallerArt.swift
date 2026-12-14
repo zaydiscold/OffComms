@@ -19,7 +19,7 @@ for density in 1...2 {
         let width = string.size(withAttributes:options).width
         string.draw(at:NSPoint(x:(620-width)/2,y:464-y-size),withAttributes:options)
     }
-    text("OffComms",24,28,.bold,.white)
+    text("TurnOff",24,28,.bold,.white)
     text("Drag both items to their folders.",65,15,.medium,mint)
     for y in [158,308] {
         let panel = NSBezierPath(roundedRect:NSRect(x:26,y:464-y-82,width:568,height:138),xRadius:22,yRadius:22)
@@ -32,7 +32,7 @@ for density in 1...2 {
         arrow.lineWidth=3; arrow.lineCapStyle = .round; arrow.lineJoinStyle = .round
         NSColor(srgbRed:0.05,green:0.41,blue:0.34,alpha:1).setStroke(); arrow.stroke()
     }
-    text("Open OffComms in Applications. Restart your Mac if the mic is missing.",403,13,.regular,.white.withAlphaComponent(0.85))
+    text("Open TurnOff in Applications. Restart your Mac if the mic is missing.",403,13,.regular,.white.withAlphaComponent(0.85))
     NSGraphicsContext.restoreGraphicsState()
     let suffix = density == 1 ? "" : "@2x"
     try bitmap.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"build/Install" + suffix + ".png"))

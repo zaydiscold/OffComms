@@ -5,29 +5,29 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>English</string>
     <key>CFBundleExecutable</key>
-    <string>OffCommsDriver</string>
+    <string>TurnOffDriver</string>
     <key>CFBundleIdentifier</key>
     <string>wtf.zayd.offcomms.microphone.driver</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>OffComms</string>
+    <string>TurnOff</string>
     <key>CFBundlePackageType</key>
     <string>BNDL</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.6.0</string>
+    <string>0.7.0</string>
     <key>CFBundleSupportedPlatforms</key>
     <array>
         <string>MacOSX</string>
     </array>
     <key>CFBundleVersion</key>
-    <string>600</string>
+    <string>700</string>
     <key>CFPlugIn</key>
     <string>YES</string>
     <key>CFPlugInFactories</key>
     <dict>
         <key>6B4247BD-4053-4000-8FDD-15DAB16AD4D1</key>
-        <string>OffCommsDriverCreate</string>
+        <string>TurnOffDriverCreate</string>
     </dict>
     <key>CFPlugInTypes</key>
     <dict>

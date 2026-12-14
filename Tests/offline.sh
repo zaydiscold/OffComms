@@ -14,7 +14,7 @@ xcrun swiftc -O -warnings-as-errors -parse-as-library App/{Profiles,Discovery}.s
 rustc --edition=2021 --test Core/status.rs -o "$tmp/transport"
 "$tmp/transport"
 xcrun clang -std=c11 -O2 -Wall -Wextra -Werror -framework CoreAudio -framework CoreFoundation Tests/Driver.c -o "$tmp/driver-test"
-xcrun clang -std=c11 -O2 -Wall -Wextra -Werror -bundle -framework CoreAudio -framework CoreFoundation Audio/Driver/OffCommsDriver.c -o "$tmp/driver"
+xcrun clang -std=c11 -O2 -Wall -Wextra -Werror -bundle -framework CoreAudio -framework CoreFoundation Audio/Driver/TurnOffDriver.c -o "$tmp/driver"
 "$tmp/driver-test" "$tmp/driver"
 xcrun swiftc -whole-module-optimization -swift-version 5 -O -parse-as-library Audio/*.swift App/Profiles.swift App/Decision.swift Tests/Behavior.swift -o "$tmp/behavior"
 "$tmp/behavior"

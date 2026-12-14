@@ -12,7 +12,7 @@ struct Snapshot: Equatable {
             return active.count == 1 ? "\(first) is using the mic" : "\(active.count) apps are using the mic"
         }
         if muted { return "Brief pause around dictation" }
-        return route == .offcomms ? "Mic audio goes to the call input" : "Ready when an app uses OffComms"
+        return route == .turnoff ? "Mic audio goes to the call input" : "Ready when an app uses TurnOff"
     }
     var hex = "Waiting"
     var active = Set<String>()
@@ -25,7 +25,7 @@ struct Snapshot: Equatable {
     var route: CallRoute {
         if routes.values.contains(.other) { return .other }
         if routes.values.contains(.unknown) { return .unknown }
-        return routes.values.contains(.offcomms) ? .offcomms : .inactive
+        return routes.values.contains(.turnoff) ? .turnoff : .inactive
     }
     var target: String {
         let names = CallApp.allCases.filter { routes[$0] == route }.map(\.rawValue)
@@ -38,7 +38,7 @@ struct Snapshot: Equatable {
         case .inactive: return "No active call mic detected"
         case .unknown: return "Checking call inputs"
         case .other: return title + (names.count == 1 ? " uses another mic" : " use other mics")
-        case .offcomms: return title + (names.count == 1 ? " uses OffComms" : " use OffComms")
+        case .turnoff: return title + (names.count == 1 ? " uses TurnOff" : " use TurnOff")
         }
     }
     var outputSilent = false
@@ -49,7 +49,7 @@ struct Snapshot: Equatable {
         case .other: return .wrongInput
         case .unknown: return .unknown
         case .inactive: return nil
-        case .offcomms: return muted ? (outputSilent ? .silent : .checking) : nil
+        case .turnoff: return muted ? (outputSilent ? .silent : .checking) : nil
         }
     }
     var headline: String {
@@ -59,7 +59,7 @@ struct Snapshot: Equatable {
         case .checking: return "Silencing \(target)…"
         case .silent: return "\(target) input silent"
         case nil:
-            if route == .offcomms { return "\(target) input open" }
+            if route == .turnoff { return "\(target) input open" }
             return muted ? "Call feed muted" : "Call feed ready"
         }
     }

@@ -29,7 +29,7 @@ final class NativeMute {
         self.find = find
         self.now = now
     }
-    /// OffComms holds a mute it must release, or waits on a press it sent.
+    /// TurnOff holds a mute it must release, or waits on a press it sent.
     var busy: Bool { owner != nil || unconfirmed != nil }
     private func drop() {
         owner = nil
@@ -102,10 +102,10 @@ final class NativeMute {
             note = "Ready"
             return note
         }
-        if !requested || route != .offcomms {
+        if !requested || route != .turnoff {
             if !requested || route == .inactive { attempted = false }
             if note == "Check Discord mute" { return note }
-            note = route == .inactive ? "No active call" : route == .offcomms ? "Ready" : "Check call input"
+            note = route == .inactive ? "No active call" : route == .turnoff ? "Ready" : "Check call input"
             return note
         }
         guard !attempted else { return note }

@@ -1,4 +1,4 @@
-namespace OffComms;
+namespace TurnOff;
 
 internal static class Program
 {
@@ -11,7 +11,7 @@ internal static class Program
         if (args.Length == 0 || args is ["--help"])
         {
             Console.WriteLine("""
-                OffComms Windows · experimental
+                TurnOff Windows · experimental
                 --list                         Show current capture process names once.
                 --check Discord                Read the current call controls once.
                 --watch "name1,name2"          Observe dictation without pressing any buttons.
@@ -57,7 +57,7 @@ internal static class Program
                 mutex.ReleaseMutex();
                 return 1;
             }
-            if (!locked) { Console.Error.WriteLine("Another OffComms process controls call buttons."); return 1; }
+            if (!locked) { Console.Error.WriteLine("Another TurnOff process controls call buttons."); return 1; }
         }
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; stopping = true; };
         var lease = new MuteLease();

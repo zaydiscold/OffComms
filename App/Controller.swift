@@ -8,6 +8,8 @@ final class Controller: ObservableObject {
     @Published var profiles = [Profile]()
     @Published var snap = Snapshot()
     @Published var running = false
+    @Published var legacyDriver = false
+    @Published var duplicateDriver = false
     @Published var waiting = false
     @Published var manual = UserDefaults.standard.bool(forKey: "manual")
     @Published var error: String?
@@ -88,7 +90,7 @@ final class Controller: ObservableObject {
             guard let self else { return }
             // A release can finish after the option or Accessibility was turned off. Say so.
             if note == "Check Discord mute" && !(self.nativeEnabled && DiscordButton.trusted) {
-                self.error = "Check Discord’s mute button. OffComms couldn’t confirm its state."
+                self.error = "Check Discord’s mute button. TurnOff couldn’t confirm its state."
             }
             guard self.nativeEnabled, DiscordButton.trusted else { return }
             if self.nativeNote != note || self.nativeOwned != owned {
@@ -111,12 +113,12 @@ final class Controller: ObservableObject {
         return snap.headline
     }
     var routeHelp: String {
-        if !running { return "Start OffComms, then select it as the microphone in your call app." }
+        if !running { return "Start TurnOff, then select it as the microphone in your call app." }
         switch snap.route {
-        case .other: return "Your voice may still reach the call. Choose OffComms in the call app’s microphone settings."
+        case .other: return "Your voice may still reach the call. Choose TurnOff in the call app’s microphone settings."
         case .unknown: return "Can’t verify the call input yet. Check the selected microphone before speaking."
-        case .inactive: return "Select OffComms as the mic in Discord, Teams or your call app. Dictation still mutes the virtual mic when no call is detected."
-        case .offcomms: return "OffComms silences this input while you dictate. Other apps can still use your usual microphone."
+        case .inactive: return "Select TurnOff as the mic in Discord, Teams or your call app. Dictation still mutes the virtual mic when no call is detected."
+        case .turnoff: return "TurnOff silences this input while you dictate. Other apps can still use your usual microphone."
         }
     }
     var denied: Bool {
@@ -168,9 +170,13 @@ final class Controller: ObservableObject {
         guard !running && !waiting else { return }
         reload()
         error = nil
-        guard Inputs.driver != nil else { error = "OffComms driver unavailable. Check the installation."; return }
+        speakerNote = speakers.update(percent:nil)
+        duplicateDriver = DriverFiles.inspect() == .duplicate
+        guard !duplicateDriver else { error = DriverFiles.duplicate.instructions; return }
+        guard let mic = Inputs.driver else { error = "TurnOff driver unavailable. Check the installation."; return }
+        legacyDriver = Inputs.string(mic, kAudioObjectPropertyName) == "OffComms"
         if denied {
-            error = "Allow OffComms under Privacy & Security → Microphone, then restart the app."
+            error = "Allow TurnOff under Privacy & Security → Microphone, then restart the app."
             return
         }
         if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
@@ -202,13 +208,24 @@ final class Controller: ObservableObject {
                         guard let self, self.runID == ticket else { return }
                         if next.hardwareChanged {
                             self.stop()
-                            self.error = "The microphone stopped responding. Check your input or press Start."
+                            let device = Inputs.input
+                            let newUID = device.flatMap(Inputs.uid)
+                            let switched = newUID != nil && newUID != self.startedUID
+                            if switched {
+                                let name = device.flatMap { Inputs.string($0, kAudioObjectPropertyName) } ?? "another microphone"
+                                self.error = "Input changed to " + name + ". Press Start to use it."
+                            } else {
+                                self.error = "The microphone stopped responding. Check your input or press Start."
+                            }
+                            let idle = Inputs.driver.flatMap { Inputs.values($0,kAudioDevicePropertyDeviceIsRunningSomewhere)?.first } == 0
+                            guard !switched || idle else { return }
                             let now = ProcessInfo.processInfo.systemUptime
-                            if now - self.lastRetry > 5, let uid = self.startedUID {
+                            if now - self.lastRetry > 5, let uid = newUID ?? self.startedUID {
                                 self.lastRetry = now
                                 let stopped = self.runID
                                 DispatchQueue.main.asyncAfter(deadline:.now()+0.5) {
                                     guard self.runID == stopped, Inputs.input.flatMap(Inputs.uid) == uid else { return }
+                                    if switched && Inputs.driver.flatMap({ Inputs.values($0,kAudioDevicePropertyDeviceIsRunningSomewhere)?.first }) != 0 { return }
                                     self.start()
                                 }
                             }

@@ -2,15 +2,15 @@
 // Copyright (c) 2026 Kit Langton
 // Modifications copyright (c) 2026 Zayd Khan
 //
-// OffCommsDriver.c, adapted from anomalyco/hex, macos/HexMicrophoneDriver.
+// TurnOffDriver.c, adapted from anomalyco/hex, macos/HexMicrophoneDriver.
 // See Audio/THIRD-PARTY.txt for license and attribution.
-// Minimal CoreAudio AudioServerPlugIn virtual microphone driver for OffComms.
+// Minimal CoreAudio AudioServerPlugIn virtual microphone driver for TurnOff.
 //
 // Exposes two devices inside coreaudiod:
-//   1. "OffComms" (UID: "wtf.zayd.offcomms.microphone")
+//   1. "TurnOff" (UID: "wtf.zayd.offcomms.microphone")
 //      Visible 48 kHz mono float32 virtual input device for call apps.
-//   2. "OffComms (Internal Sink)" (UID: "wtf.zayd.offcomms.microphone.sink")
-//      Hidden 48 kHz mono float32 output sink that OffComms writes processed capture
+//   2. "TurnOff (Internal Sink)" (UID: "wtf.zayd.offcomms.microphone.sink")
+//      Hidden 48 kHz mono float32 output sink that TurnOff writes processed capture
 //      audio into.
 
 #include <CoreAudio/AudioServerPlugIn.h>
@@ -22,19 +22,19 @@
 #include <stdint.h>
 #include <string.h>
 
-#define OFFCOMMS_SAMPLE_RATE 48000.0
-#define OFFCOMMS_CHANNELS 1u
-#define OFFCOMMS_BITS_PER_CHANNEL 32u
-#define OFFCOMMS_BYTES_PER_FRAME 4u
-#define OFFCOMMS_ZERO_TIMESTAMP_PERIOD 4800u
-#define OFFCOMMS_SAFETY_OFFSET 64u
+#define TURNOFF_SAMPLE_RATE 48000.0
+#define TURNOFF_CHANNELS 1u
+#define TURNOFF_BITS_PER_CHANNEL 32u
+#define TURNOFF_BYTES_PER_FRAME 4u
+#define TURNOFF_ZERO_TIMESTAMP_PERIOD 4800u
+#define TURNOFF_SAFETY_OFFSET 64u
 
 // Power-of-two capacity in mono float32 frames (16384 frames = ~341 ms at 48 kHz).
-#define OFFCOMMS_RING_CAPACITY 16384u
-#define OFFCOMMS_RING_MASK (OFFCOMMS_RING_CAPACITY - 1u)
+#define TURNOFF_RING_CAPACITY 16384u
+#define TURNOFF_RING_MASK (TURNOFF_RING_CAPACITY - 1u)
 // Maximum queued frames before ReadInput skips ahead to keep latency < 20 ms
 // (768 frames = 16 ms at 48 kHz).
-#define OFFCOMMS_MAX_RING_LATENCY_FRAMES 768u
+#define TURNOFF_MAX_RING_LATENCY_FRAMES 768u
 
 enum {
     kObjectID_PlugIn = kAudioObjectPlugInObject, // 1
@@ -48,7 +48,7 @@ typedef struct {
     _Atomic uint64_t ioRunningCount;
     _Atomic uint64_t anchorHostTime;
     _Atomic bool streamActive;
-} OffCommsDeviceState;
+} TurnOffDeviceState;
 
 static os_unfair_lock gStateLock = OS_UNFAIR_LOCK_INIT;
 static AudioServerPlugInHostRef gPlugInHost = NULL;
@@ -56,65 +56,65 @@ static uint32_t gPlugInRefCount = 0;
 _Static_assert(ATOMIC_LLONG_LOCK_FREE == 2, "Timestamp reads must be lock free");
 static _Atomic Float64 gHostTicksPerFrame = 0.0;
 
-static OffCommsDeviceState gMicState = {
+static TurnOffDeviceState gMicState = {
     .ioRunningCount = 0,
     .anchorHostTime = 0,
     .streamActive = true,
 };
 
-static OffCommsDeviceState gSinkState = {
+static TurnOffDeviceState gSinkState = {
     .ioRunningCount = 0,
     .anchorHostTime = 0,
     .streamActive = true,
 };
 
-static float gRingBuffer[OFFCOMMS_RING_CAPACITY];
+static float gRingBuffer[TURNOFF_RING_CAPACITY];
 // All accesses to the ring, including stream lifecycle transitions, use
 // gStateLock. Audio callbacks never wait. A contended read delivers silence.
 static uint64_t gRingWritePos = 0;
 static uint64_t gRingReadPos = 0;
 
-static void OffCommsRingReset(void) {
+static void TurnOffRingReset(void) {
     gRingWritePos = gRingReadPos = 0;
 }
 
-static bool OffCommsConnected(void) {
+static bool TurnOffConnected(void) {
     return gMicState.ioRunningCount && gSinkState.ioRunningCount &&
            gMicState.streamActive && gSinkState.streamActive;
 }
 
-static void OffCommsRingWrite(const float *src, uint32_t frameCount) {
+static void TurnOffRingWrite(const float *src, uint32_t frameCount) {
     if (!os_unfair_lock_trylock(&gStateLock)) return;
-    if (OffCommsConnected()) {
-        if (frameCount > OFFCOMMS_RING_CAPACITY) {
-            src += frameCount - OFFCOMMS_RING_CAPACITY;
-            frameCount = OFFCOMMS_RING_CAPACITY;
+    if (TurnOffConnected()) {
+        if (frameCount > TURNOFF_RING_CAPACITY) {
+            src += frameCount - TURNOFF_RING_CAPACITY;
+            frameCount = TURNOFF_RING_CAPACITY;
         }
-        const uint32_t offset = gRingWritePos & OFFCOMMS_RING_MASK;
-        const uint32_t space = OFFCOMMS_RING_CAPACITY - offset;
+        const uint32_t offset = gRingWritePos & TURNOFF_RING_MASK;
+        const uint32_t space = TURNOFF_RING_CAPACITY - offset;
         const uint32_t first = frameCount < space ? frameCount : space;
         memcpy(gRingBuffer + offset, src, first * sizeof(float));
         if (frameCount > first) memcpy(gRingBuffer, src + first, (frameCount - first) * sizeof(float));
         gRingWritePos += frameCount;
-        if (gRingWritePos - gRingReadPos > OFFCOMMS_RING_CAPACITY) {
-            gRingReadPos = gRingWritePos - OFFCOMMS_RING_CAPACITY;
+        if (gRingWritePos - gRingReadPos > TURNOFF_RING_CAPACITY) {
+            gRingReadPos = gRingWritePos - TURNOFF_RING_CAPACITY;
         }
     }
     os_unfair_lock_unlock(&gStateLock);
 }
 
-static void OffCommsRingRead(float *dst, uint32_t frameCount) {
+static void TurnOffRingRead(float *dst, uint32_t frameCount) {
     memset(dst, 0, (size_t)frameCount * sizeof(float));
     if (!os_unfair_lock_trylock(&gStateLock)) return;
-    if (OffCommsConnected()) {
+    if (TurnOffConnected()) {
         uint64_t available = gRingWritePos - gRingReadPos;
-        if (available > OFFCOMMS_MAX_RING_LATENCY_FRAMES + (uint64_t)frameCount) {
-            available = OFFCOMMS_MAX_RING_LATENCY_FRAMES / 2u + (uint64_t)frameCount;
+        if (available > TURNOFF_MAX_RING_LATENCY_FRAMES + (uint64_t)frameCount) {
+            available = TURNOFF_MAX_RING_LATENCY_FRAMES / 2u + (uint64_t)frameCount;
             gRingReadPos = gRingWritePos - available;
         }
         uint32_t n = available < frameCount ? (uint32_t)available : frameCount;
-        const uint32_t offset = gRingReadPos & OFFCOMMS_RING_MASK;
-        const uint32_t space = OFFCOMMS_RING_CAPACITY - offset;
+        const uint32_t offset = gRingReadPos & TURNOFF_RING_MASK;
+        const uint32_t space = TURNOFF_RING_CAPACITY - offset;
         const uint32_t first = n < space ? n : space;
         memcpy(dst, gRingBuffer + offset, first * sizeof(float));
         if (n > first) memcpy(dst + first, gRingBuffer, (n - first) * sizeof(float));
@@ -123,41 +123,41 @@ static void OffCommsRingRead(float *dst, uint32_t frameCount) {
     os_unfair_lock_unlock(&gStateLock);
 }
 
-static AudioStreamBasicDescription OffCommsMakeStreamFormat(void) {
+static AudioStreamBasicDescription TurnOffMakeStreamFormat(void) {
     AudioStreamBasicDescription desc = {
-        .mSampleRate = OFFCOMMS_SAMPLE_RATE,
+        .mSampleRate = TURNOFF_SAMPLE_RATE,
         .mFormatID = kAudioFormatLinearPCM,
         .mFormatFlags = kAudioFormatFlagsNativeFloatPacked,
-        .mBytesPerPacket = OFFCOMMS_BYTES_PER_FRAME,
+        .mBytesPerPacket = TURNOFF_BYTES_PER_FRAME,
         .mFramesPerPacket = 1,
-        .mBytesPerFrame = OFFCOMMS_BYTES_PER_FRAME,
-        .mChannelsPerFrame = OFFCOMMS_CHANNELS,
-        .mBitsPerChannel = OFFCOMMS_BITS_PER_CHANNEL,
+        .mBytesPerFrame = TURNOFF_BYTES_PER_FRAME,
+        .mChannelsPerFrame = TURNOFF_CHANNELS,
+        .mBitsPerChannel = TURNOFF_BITS_PER_CHANNEL,
         .mReserved = 0,
     };
     return desc;
 }
 
-static AudioStreamRangedDescription OffCommsMakeRangedStreamFormat(void) {
+static AudioStreamRangedDescription TurnOffMakeRangedStreamFormat(void) {
     AudioStreamRangedDescription desc = {
-        .mFormat = OffCommsMakeStreamFormat(),
+        .mFormat = TurnOffMakeStreamFormat(),
         .mSampleRateRange = {
-            .mMinimum = OFFCOMMS_SAMPLE_RATE,
-            .mMaximum = OFFCOMMS_SAMPLE_RATE,
+            .mMinimum = TURNOFF_SAMPLE_RATE,
+            .mMaximum = TURNOFF_SAMPLE_RATE,
         },
     };
     return desc;
 }
 
-static bool OffCommsIsDeviceObject(AudioObjectID inObjectID) {
+static bool TurnOffIsDeviceObject(AudioObjectID inObjectID) {
     return inObjectID == kObjectID_MicDevice || inObjectID == kObjectID_SinkDevice;
 }
 
-static bool OffCommsIsStreamObject(AudioObjectID inObjectID) {
+static bool TurnOffIsStreamObject(AudioObjectID inObjectID) {
     return inObjectID == kObjectID_MicStream || inObjectID == kObjectID_SinkStream;
 }
 
-static OffCommsDeviceState *OffCommsGetDeviceState(AudioObjectID inObjectID) {
+static TurnOffDeviceState *TurnOffGetDeviceState(AudioObjectID inObjectID) {
     if (inObjectID == kObjectID_MicDevice || inObjectID == kObjectID_MicStream) {
         return &gMicState;
     }
@@ -171,7 +171,7 @@ static OffCommsDeviceState *OffCommsGetDeviceState(AudioObjectID inObjectID) {
 // IUnknown
 // ---------------------------------------------------------------------------
 
-static HRESULT OffCommsQueryInterface(void *inDriver, REFIID inUUID, LPVOID *outInterface) {
+static HRESULT TurnOffQueryInterface(void *inDriver, REFIID inUUID, LPVOID *outInterface) {
     if (outInterface == NULL) {
         return kAudioHardwareIllegalOperationError;
     }
@@ -198,7 +198,7 @@ static HRESULT OffCommsQueryInterface(void *inDriver, REFIID inUUID, LPVOID *out
     return kAudioHardwareNoError;
 }
 
-static ULONG OffCommsAddRef(void *inDriver) {
+static ULONG TurnOffAddRef(void *inDriver) {
     (void)inDriver;
     os_unfair_lock_lock(&gStateLock);
     ULONG count = ++gPlugInRefCount;
@@ -206,7 +206,7 @@ static ULONG OffCommsAddRef(void *inDriver) {
     return count;
 }
 
-static ULONG OffCommsRelease(void *inDriver) {
+static ULONG TurnOffRelease(void *inDriver) {
     (void)inDriver;
     os_unfair_lock_lock(&gStateLock);
     ULONG count = (gPlugInRefCount > 0) ? --gPlugInRefCount : 0;
@@ -218,7 +218,7 @@ static ULONG OffCommsRelease(void *inDriver) {
 // Lifecycle
 // ---------------------------------------------------------------------------
 
-static OSStatus OffCommsInitialize(AudioServerPlugInDriverRef inDriver, AudioServerPlugInHostRef inHost) {
+static OSStatus TurnOffInitialize(AudioServerPlugInDriverRef inDriver, AudioServerPlugInHostRef inHost) {
     (void)inDriver;
     os_unfair_lock_lock(&gStateLock);
     gPlugInHost = inHost;
@@ -230,14 +230,14 @@ static OSStatus OffCommsInitialize(AudioServerPlugInDriverRef inDriver, AudioSer
         timebase.denom = 1;
     }
     Float64 hostTicksPerSecond = (1000000000.0 * (Float64)timebase.denom) / (Float64)timebase.numer;
-    gHostTicksPerFrame = hostTicksPerSecond / OFFCOMMS_SAMPLE_RATE;
+    gHostTicksPerFrame = hostTicksPerSecond / TURNOFF_SAMPLE_RATE;
 
-    OffCommsRingReset();
+    TurnOffRingReset();
     os_unfair_lock_unlock(&gStateLock);
     return kAudioHardwareNoError;
 }
 
-static OSStatus OffCommsCreateDevice(
+static OSStatus TurnOffCreateDevice(
     AudioServerPlugInDriverRef inDriver,
     CFDictionaryRef inDescription,
     const AudioServerPlugInClientInfo *inClientInfo,
@@ -250,39 +250,39 @@ static OSStatus OffCommsCreateDevice(
     return kAudioHardwareUnsupportedOperationError;
 }
 
-static OSStatus OffCommsDestroyDevice(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID) {
+static OSStatus TurnOffDestroyDevice(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID) {
     (void)inDriver;
     (void)inDeviceObjectID;
     return kAudioHardwareUnsupportedOperationError;
 }
 
-static OSStatus OffCommsAddDeviceClient(
+static OSStatus TurnOffAddDeviceClient(
     AudioServerPlugInDriverRef inDriver,
     AudioObjectID inDeviceObjectID,
     const AudioServerPlugInClientInfo *inClientInfo
 ) {
     (void)inDriver;
     (void)inClientInfo;
-    if (!OffCommsIsDeviceObject(inDeviceObjectID)) {
+    if (!TurnOffIsDeviceObject(inDeviceObjectID)) {
         return kAudioHardwareBadObjectError;
     }
     return kAudioHardwareNoError;
 }
 
-static OSStatus OffCommsRemoveDeviceClient(
+static OSStatus TurnOffRemoveDeviceClient(
     AudioServerPlugInDriverRef inDriver,
     AudioObjectID inDeviceObjectID,
     const AudioServerPlugInClientInfo *inClientInfo
 ) {
     (void)inDriver;
     (void)inClientInfo;
-    if (!OffCommsIsDeviceObject(inDeviceObjectID)) {
+    if (!TurnOffIsDeviceObject(inDeviceObjectID)) {
         return kAudioHardwareBadObjectError;
     }
     return kAudioHardwareNoError;
 }
 
-static OSStatus OffCommsPerformDeviceConfigurationChange(
+static OSStatus TurnOffPerformDeviceConfigurationChange(
     AudioServerPlugInDriverRef inDriver,
     AudioObjectID inDeviceObjectID,
     UInt64 inChangeAction,
@@ -295,7 +295,7 @@ static OSStatus OffCommsPerformDeviceConfigurationChange(
     return kAudioHardwareNoError;
 }
 
-static OSStatus OffCommsAbortDeviceConfigurationChange(
+static OSStatus TurnOffAbortDeviceConfigurationChange(
     AudioServerPlugInDriverRef inDriver,
     AudioObjectID inDeviceObjectID,
     UInt64 inChangeAction,
@@ -312,7 +312,7 @@ static OSStatus OffCommsAbortDeviceConfigurationChange(
 // PlugIn Properties
 // ---------------------------------------------------------------------------
 
-static Boolean OffCommsPlugInHasProperty(
+static Boolean TurnOffPlugInHasProperty(
     const AudioObjectPropertyAddress *inAddress
 ) {
     switch (inAddress->mSelector) {
@@ -331,7 +331,7 @@ static Boolean OffCommsPlugInHasProperty(
     }
 }
 
-static OSStatus OffCommsPlugInGetPropertyDataSize(
+static OSStatus TurnOffPlugInGetPropertyDataSize(
     const AudioObjectPropertyAddress *inAddress,
     UInt32 inQualifierDataSize,
     const void *inQualifierData,
@@ -362,7 +362,7 @@ static OSStatus OffCommsPlugInGetPropertyDataSize(
     }
 }
 
-static OSStatus OffCommsPlugInGetPropertyData(
+static OSStatus TurnOffPlugInGetPropertyData(
     const AudioObjectPropertyAddress *inAddress,
     UInt32 inQualifierDataSize,
     const void *inQualifierData,
@@ -391,7 +391,7 @@ static OSStatus OffCommsPlugInGetPropertyData(
 
         case kAudioObjectPropertyManufacturer:
             if (inDataSize < sizeof(CFStringRef)) return kAudioHardwareBadPropertySizeError;
-            *((CFStringRef *)outData) = CFSTR("OffComms");
+            *((CFStringRef *)outData) = CFSTR("TurnOff");
             *outDataSize = sizeof(CFStringRef);
             return kAudioHardwareNoError;
 
@@ -445,7 +445,7 @@ static OSStatus OffCommsPlugInGetPropertyData(
 // Device Properties
 // ---------------------------------------------------------------------------
 
-static bool OffCommsDeviceScopeMatchesDirection(AudioObjectID inObjectID, AudioObjectPropertyScope inScope) {
+static bool TurnOffDeviceScopeMatchesDirection(AudioObjectID inObjectID, AudioObjectPropertyScope inScope) {
     if (inObjectID == kObjectID_MicDevice) {
         return inScope == kAudioObjectPropertyScopeInput;
     }
@@ -455,7 +455,7 @@ static bool OffCommsDeviceScopeMatchesDirection(AudioObjectID inObjectID, AudioO
     return false;
 }
 
-static Boolean OffCommsDeviceHasProperty(
+static Boolean TurnOffDeviceHasProperty(
     AudioObjectID inObjectID,
     const AudioObjectPropertyAddress *inAddress
 ) {
@@ -493,7 +493,7 @@ static Boolean OffCommsDeviceHasProperty(
     }
 }
 
-static OSStatus OffCommsDeviceGetPropertyDataSize(
+static OSStatus TurnOffDeviceGetPropertyDataSize(
     AudioObjectID inObjectID,
     const AudioObjectPropertyAddress *inAddress,
     UInt32 *outDataSize
@@ -519,7 +519,7 @@ static OSStatus OffCommsDeviceGetPropertyDataSize(
         case kAudioObjectPropertyOwnedObjects:
         case kAudioDevicePropertyStreams:
             if (inAddress->mScope == kAudioObjectPropertyScopeGlobal ||
-                OffCommsDeviceScopeMatchesDirection(inObjectID, inAddress->mScope)) {
+                TurnOffDeviceScopeMatchesDirection(inObjectID, inAddress->mScope)) {
                 *outDataSize = sizeof(AudioObjectID);
             } else {
                 *outDataSize = 0;
@@ -551,14 +551,14 @@ static OSStatus OffCommsDeviceGetPropertyDataSize(
             return kAudioHardwareNoError;
         case kAudioDevicePropertyPreferredChannelLayout:
             *outDataSize = offsetof(AudioChannelLayout, mChannelDescriptions) +
-                           OFFCOMMS_CHANNELS * sizeof(AudioChannelDescription);
+                           TURNOFF_CHANNELS * sizeof(AudioChannelDescription);
             return kAudioHardwareNoError;
         default:
             return kAudioHardwareUnknownPropertyError;
     }
 }
 
-static OSStatus OffCommsDeviceGetPropertyData(
+static OSStatus TurnOffDeviceGetPropertyData(
     AudioObjectID inObjectID,
     const AudioObjectPropertyAddress *inAddress,
     UInt32 inDataSize,
@@ -567,7 +567,7 @@ static OSStatus OffCommsDeviceGetPropertyData(
 ) {
     bool isMic = (inObjectID == kObjectID_MicDevice);
     AudioObjectID streamID = isMic ? kObjectID_MicStream : kObjectID_SinkStream;
-    OffCommsDeviceState *dev = OffCommsGetDeviceState(inObjectID);
+    TurnOffDeviceState *dev = TurnOffGetDeviceState(inObjectID);
 
     switch (inAddress->mSelector) {
         case kAudioObjectPropertyBaseClass:
@@ -591,14 +591,14 @@ static OSStatus OffCommsDeviceGetPropertyData(
         case kAudioObjectPropertyName:
             if (inDataSize < sizeof(CFStringRef)) return kAudioHardwareBadPropertySizeError;
             *((CFStringRef *)outData) = isMic
-                ? CFSTR("OffComms")
-                : CFSTR("OffComms (Internal Sink)");
+                ? CFSTR("TurnOff")
+                : CFSTR("TurnOff (Internal Sink)");
             *outDataSize = sizeof(CFStringRef);
             return kAudioHardwareNoError;
 
         case kAudioObjectPropertyManufacturer:
             if (inDataSize < sizeof(CFStringRef)) return kAudioHardwareBadPropertySizeError;
-            *((CFStringRef *)outData) = CFSTR("OffComms");
+            *((CFStringRef *)outData) = CFSTR("TurnOff");
             *outDataSize = sizeof(CFStringRef);
             return kAudioHardwareNoError;
 
@@ -665,13 +665,13 @@ static OSStatus OffCommsDeviceGetPropertyData(
 
         case kAudioDevicePropertySafetyOffset:
             if (inDataSize < sizeof(UInt32)) return kAudioHardwareBadPropertySizeError;
-            *((UInt32 *)outData) = OFFCOMMS_SAFETY_OFFSET;
+            *((UInt32 *)outData) = TURNOFF_SAFETY_OFFSET;
             *outDataSize = sizeof(UInt32);
             return kAudioHardwareNoError;
 
         case kAudioDevicePropertyZeroTimeStampPeriod:
             if (inDataSize < sizeof(UInt32)) return kAudioHardwareBadPropertySizeError;
-            *((UInt32 *)outData) = OFFCOMMS_ZERO_TIMESTAMP_PERIOD;
+            *((UInt32 *)outData) = TURNOFF_ZERO_TIMESTAMP_PERIOD;
             *outDataSize = sizeof(UInt32);
             return kAudioHardwareNoError;
 
@@ -684,13 +684,13 @@ static OSStatus OffCommsDeviceGetPropertyData(
 
         case kAudioDevicePropertyNominalSampleRate:
             if (inDataSize < sizeof(Float64)) return kAudioHardwareBadPropertySizeError;
-            *((Float64 *)outData) = OFFCOMMS_SAMPLE_RATE;
+            *((Float64 *)outData) = TURNOFF_SAMPLE_RATE;
             *outDataSize = sizeof(Float64);
             return kAudioHardwareNoError;
 
         case kAudioDevicePropertyAvailableNominalSampleRates: {
             if (inDataSize < sizeof(AudioValueRange)) return kAudioHardwareBadPropertySizeError;
-            AudioValueRange range = { .mMinimum = OFFCOMMS_SAMPLE_RATE, .mMaximum = OFFCOMMS_SAMPLE_RATE };
+            AudioValueRange range = { .mMinimum = TURNOFF_SAMPLE_RATE, .mMaximum = TURNOFF_SAMPLE_RATE };
             *((AudioValueRange *)outData) = range;
             *outDataSize = sizeof(AudioValueRange);
             return kAudioHardwareNoError;
@@ -705,7 +705,7 @@ static OSStatus OffCommsDeviceGetPropertyData(
         case kAudioObjectPropertyOwnedObjects:
         case kAudioDevicePropertyStreams:
             if (inAddress->mScope == kAudioObjectPropertyScopeGlobal ||
-                OffCommsDeviceScopeMatchesDirection(inObjectID, inAddress->mScope)) {
+                TurnOffDeviceScopeMatchesDirection(inObjectID, inAddress->mScope)) {
                 if (inDataSize < sizeof(AudioObjectID)) {
                     *outDataSize = 0;
                     return kAudioHardwareNoError;
@@ -732,12 +732,12 @@ static OSStatus OffCommsDeviceGetPropertyData(
 
         case kAudioDevicePropertyPreferredChannelLayout: {
             UInt32 needed = offsetof(AudioChannelLayout, mChannelDescriptions) +
-                            OFFCOMMS_CHANNELS * sizeof(AudioChannelDescription);
+                            TURNOFF_CHANNELS * sizeof(AudioChannelDescription);
             if (inDataSize < needed) return kAudioHardwareBadPropertySizeError;
             AudioChannelLayout *layout = (AudioChannelLayout *)outData;
             memset(layout, 0, needed);
             layout->mChannelLayoutTag = kAudioChannelLayoutTag_UseChannelDescriptions;
-            layout->mNumberChannelDescriptions = OFFCOMMS_CHANNELS;
+            layout->mNumberChannelDescriptions = TURNOFF_CHANNELS;
             layout->mChannelDescriptions[0].mChannelLabel = kAudioChannelLabel_Mono;
             *outDataSize = needed;
             return kAudioHardwareNoError;
@@ -752,7 +752,7 @@ static OSStatus OffCommsDeviceGetPropertyData(
 // Stream Properties
 // ---------------------------------------------------------------------------
 
-static Boolean OffCommsStreamHasProperty(
+static Boolean TurnOffStreamHasProperty(
     const AudioObjectPropertyAddress *inAddress
 ) {
     switch (inAddress->mSelector) {
@@ -775,7 +775,7 @@ static Boolean OffCommsStreamHasProperty(
     }
 }
 
-static OSStatus OffCommsStreamGetPropertyDataSize(
+static OSStatus TurnOffStreamGetPropertyDataSize(
     const AudioObjectPropertyAddress *inAddress,
     UInt32 *outDataSize
 ) {
@@ -810,7 +810,7 @@ static OSStatus OffCommsStreamGetPropertyDataSize(
     }
 }
 
-static OSStatus OffCommsStreamGetPropertyData(
+static OSStatus TurnOffStreamGetPropertyData(
     AudioObjectID inObjectID,
     const AudioObjectPropertyAddress *inAddress,
     UInt32 inDataSize,
@@ -818,7 +818,7 @@ static OSStatus OffCommsStreamGetPropertyData(
     void *outData
 ) {
     bool isMicStream = (inObjectID == kObjectID_MicStream);
-    OffCommsDeviceState *dev = OffCommsGetDeviceState(inObjectID);
+    TurnOffDeviceState *dev = TurnOffGetDeviceState(inObjectID);
 
     switch (inAddress->mSelector) {
         case kAudioObjectPropertyBaseClass:
@@ -879,14 +879,14 @@ static OSStatus OffCommsStreamGetPropertyData(
         case kAudioStreamPropertyVirtualFormat:
         case kAudioStreamPropertyPhysicalFormat:
             if (inDataSize < sizeof(AudioStreamBasicDescription)) return kAudioHardwareBadPropertySizeError;
-            *((AudioStreamBasicDescription *)outData) = OffCommsMakeStreamFormat();
+            *((AudioStreamBasicDescription *)outData) = TurnOffMakeStreamFormat();
             *outDataSize = sizeof(AudioStreamBasicDescription);
             return kAudioHardwareNoError;
 
         case kAudioStreamPropertyAvailableVirtualFormats:
         case kAudioStreamPropertyAvailablePhysicalFormats:
             if (inDataSize < sizeof(AudioStreamRangedDescription)) return kAudioHardwareBadPropertySizeError;
-            *((AudioStreamRangedDescription *)outData) = OffCommsMakeRangedStreamFormat();
+            *((AudioStreamRangedDescription *)outData) = TurnOffMakeRangedStreamFormat();
             *outDataSize = sizeof(AudioStreamRangedDescription);
             return kAudioHardwareNoError;
 
@@ -899,7 +899,7 @@ static OSStatus OffCommsStreamGetPropertyData(
 // Property Dispatch
 // ---------------------------------------------------------------------------
 
-static Boolean OffCommsHasProperty(
+static Boolean TurnOffHasProperty(
     AudioServerPlugInDriverRef inDriver,
     AudioObjectID inObjectID,
     pid_t inClientProcessID,
@@ -910,18 +910,18 @@ static Boolean OffCommsHasProperty(
     if (inAddress == NULL) return false;
 
     if (inObjectID == kObjectID_PlugIn) {
-        return OffCommsPlugInHasProperty(inAddress);
+        return TurnOffPlugInHasProperty(inAddress);
     }
-    if (OffCommsIsDeviceObject(inObjectID)) {
-        return OffCommsDeviceHasProperty(inObjectID, inAddress);
+    if (TurnOffIsDeviceObject(inObjectID)) {
+        return TurnOffDeviceHasProperty(inObjectID, inAddress);
     }
-    if (OffCommsIsStreamObject(inObjectID)) {
-        return OffCommsStreamHasProperty(inAddress);
+    if (TurnOffIsStreamObject(inObjectID)) {
+        return TurnOffStreamHasProperty(inAddress);
     }
     return false;
 }
 
-static OSStatus OffCommsIsPropertySettable(
+static OSStatus TurnOffIsPropertySettable(
     AudioServerPlugInDriverRef inDriver,
     AudioObjectID inObjectID,
     pid_t inClientProcessID,
@@ -934,12 +934,12 @@ static OSStatus OffCommsIsPropertySettable(
         return kAudioHardwareIllegalOperationError;
     }
 
-    if (OffCommsIsStreamObject(inObjectID) && inAddress->mSelector == kAudioStreamPropertyIsActive) {
+    if (TurnOffIsStreamObject(inObjectID) && inAddress->mSelector == kAudioStreamPropertyIsActive) {
         *outIsSettable = true;
         return kAudioHardwareNoError;
     }
 
-    if (!OffCommsHasProperty(inDriver, inObjectID, inClientProcessID, inAddress)) {
+    if (!TurnOffHasProperty(inDriver, inObjectID, inClientProcessID, inAddress)) {
         return kAudioHardwareUnknownPropertyError;
     }
 
@@ -947,7 +947,7 @@ static OSStatus OffCommsIsPropertySettable(
     return kAudioHardwareNoError;
 }
 
-static OSStatus OffCommsGetPropertyDataSize(
+static OSStatus TurnOffGetPropertyDataSize(
     AudioServerPlugInDriverRef inDriver,
     AudioObjectID inObjectID,
     pid_t inClientProcessID,
@@ -963,18 +963,18 @@ static OSStatus OffCommsGetPropertyDataSize(
     }
 
     if (inObjectID == kObjectID_PlugIn) {
-        return OffCommsPlugInGetPropertyDataSize(inAddress, inQualifierDataSize, inQualifierData, outDataSize);
+        return TurnOffPlugInGetPropertyDataSize(inAddress, inQualifierDataSize, inQualifierData, outDataSize);
     }
-    if (OffCommsIsDeviceObject(inObjectID)) {
-        return OffCommsDeviceGetPropertyDataSize(inObjectID, inAddress, outDataSize);
+    if (TurnOffIsDeviceObject(inObjectID)) {
+        return TurnOffDeviceGetPropertyDataSize(inObjectID, inAddress, outDataSize);
     }
-    if (OffCommsIsStreamObject(inObjectID)) {
-        return OffCommsStreamGetPropertyDataSize(inAddress, outDataSize);
+    if (TurnOffIsStreamObject(inObjectID)) {
+        return TurnOffStreamGetPropertyDataSize(inAddress, outDataSize);
     }
     return kAudioHardwareBadObjectError;
 }
 
-static OSStatus OffCommsGetPropertyData(
+static OSStatus TurnOffGetPropertyData(
     AudioServerPlugInDriverRef inDriver,
     AudioObjectID inObjectID,
     pid_t inClientProcessID,
@@ -992,7 +992,7 @@ static OSStatus OffCommsGetPropertyData(
     }
 
     if (inObjectID == kObjectID_PlugIn) {
-        return OffCommsPlugInGetPropertyData(
+        return TurnOffPlugInGetPropertyData(
             inAddress,
             inQualifierDataSize,
             inQualifierData,
@@ -1001,16 +1001,16 @@ static OSStatus OffCommsGetPropertyData(
             outData
         );
     }
-    if (OffCommsIsDeviceObject(inObjectID)) {
-        return OffCommsDeviceGetPropertyData(inObjectID, inAddress, inDataSize, outDataSize, outData);
+    if (TurnOffIsDeviceObject(inObjectID)) {
+        return TurnOffDeviceGetPropertyData(inObjectID, inAddress, inDataSize, outDataSize, outData);
     }
-    if (OffCommsIsStreamObject(inObjectID)) {
-        return OffCommsStreamGetPropertyData(inObjectID, inAddress, inDataSize, outDataSize, outData);
+    if (TurnOffIsStreamObject(inObjectID)) {
+        return TurnOffStreamGetPropertyData(inObjectID, inAddress, inDataSize, outDataSize, outData);
     }
     return kAudioHardwareBadObjectError;
 }
 
-static OSStatus OffCommsSetPropertyData(
+static OSStatus TurnOffSetPropertyData(
     AudioServerPlugInDriverRef inDriver,
     AudioObjectID inObjectID,
     pid_t inClientProcessID,
@@ -1028,12 +1028,12 @@ static OSStatus OffCommsSetPropertyData(
         return kAudioHardwareIllegalOperationError;
     }
 
-    if (OffCommsIsStreamObject(inObjectID) && inAddress->mSelector == kAudioStreamPropertyIsActive) {
+    if (TurnOffIsStreamObject(inObjectID) && inAddress->mSelector == kAudioStreamPropertyIsActive) {
         if (inDataSize < sizeof(UInt32)) return kAudioHardwareBadPropertySizeError;
-        OffCommsDeviceState *dev = OffCommsGetDeviceState(inObjectID);
+        TurnOffDeviceState *dev = TurnOffGetDeviceState(inObjectID);
         os_unfair_lock_lock(&gStateLock);
         dev->streamActive = (*((const UInt32 *)inData) != 0);
-        if (!dev->streamActive) OffCommsRingReset();
+        if (!dev->streamActive) TurnOffRingReset();
         os_unfair_lock_unlock(&gStateLock);
         return kAudioHardwareNoError;
     }
@@ -1045,14 +1045,14 @@ static OSStatus OffCommsSetPropertyData(
 // IO Operations
 // ---------------------------------------------------------------------------
 
-static OSStatus OffCommsStartIO(
+static OSStatus TurnOffStartIO(
     AudioServerPlugInDriverRef inDriver,
     AudioObjectID inDeviceObjectID,
     UInt32 inClientID
 ) {
     (void)inDriver;
     (void)inClientID;
-    OffCommsDeviceState *dev = OffCommsGetDeviceState(inDeviceObjectID);
+    TurnOffDeviceState *dev = TurnOffGetDeviceState(inDeviceObjectID);
     if (dev == NULL) {
         return kAudioHardwareBadObjectError;
     }
@@ -1061,20 +1061,20 @@ static OSStatus OffCommsStartIO(
     uint64_t prev = atomic_fetch_add_explicit(&dev->ioRunningCount, 1, memory_order_acq_rel);
     if (prev == 0) {
         atomic_store_explicit(&dev->anchorHostTime, mach_absolute_time(), memory_order_release);
-        OffCommsRingReset();
+        TurnOffRingReset();
     }
     os_unfair_lock_unlock(&gStateLock);
     return kAudioHardwareNoError;
 }
 
-static OSStatus OffCommsStopIO(
+static OSStatus TurnOffStopIO(
     AudioServerPlugInDriverRef inDriver,
     AudioObjectID inDeviceObjectID,
     UInt32 inClientID
 ) {
     (void)inDriver;
     (void)inClientID;
-    OffCommsDeviceState *dev = OffCommsGetDeviceState(inDeviceObjectID);
+    TurnOffDeviceState *dev = TurnOffGetDeviceState(inDeviceObjectID);
     if (dev == NULL) {
         return kAudioHardwareBadObjectError;
     }
@@ -1084,14 +1084,14 @@ static OSStatus OffCommsStopIO(
     if (current > 0) {
         uint64_t prev = atomic_fetch_sub_explicit(&dev->ioRunningCount, 1, memory_order_acq_rel);
         if (prev == 1) {
-            OffCommsRingReset();
+            TurnOffRingReset();
         }
     }
     os_unfair_lock_unlock(&gStateLock);
     return kAudioHardwareNoError;
 }
 
-static OSStatus OffCommsGetZeroTimeStamp(
+static OSStatus TurnOffGetZeroTimeStamp(
     AudioServerPlugInDriverRef inDriver,
     AudioObjectID inDeviceObjectID,
     UInt32 inClientID,
@@ -1101,7 +1101,7 @@ static OSStatus OffCommsGetZeroTimeStamp(
 ) {
     (void)inDriver;
     (void)inClientID;
-    OffCommsDeviceState *dev = OffCommsGetDeviceState(inDeviceObjectID);
+    TurnOffDeviceState *dev = TurnOffGetDeviceState(inDeviceObjectID);
     if (dev == NULL || outSampleTime == NULL || outHostTime == NULL || outSeed == NULL) {
         return kAudioHardwareBadObjectError;
     }
@@ -1112,17 +1112,17 @@ static OSStatus OffCommsGetZeroTimeStamp(
     Float64 ticksPerFrame = atomic_load_explicit(&gHostTicksPerFrame, memory_order_relaxed);
 
     UInt64 now = mach_absolute_time();
-    Float64 ticksPerPeriod = ticksPerFrame * (Float64)OFFCOMMS_ZERO_TIMESTAMP_PERIOD;
+    Float64 ticksPerPeriod = ticksPerFrame * (Float64)TURNOFF_ZERO_TIMESTAMP_PERIOD;
     UInt64 elapsedTicks = (now > anchor) ? (now - anchor) : 0;
     UInt64 periods = (ticksPerPeriod > 0.0) ? (UInt64)((Float64)elapsedTicks / ticksPerPeriod) : 0;
 
-    *outSampleTime = (Float64)(periods * OFFCOMMS_ZERO_TIMESTAMP_PERIOD);
+    *outSampleTime = (Float64)(periods * TURNOFF_ZERO_TIMESTAMP_PERIOD);
     *outHostTime = anchor + (UInt64)((Float64)periods * ticksPerPeriod);
     *outSeed = anchor;
     return kAudioHardwareNoError;
 }
 
-static OSStatus OffCommsWillDoIOOperation(
+static OSStatus TurnOffWillDoIOOperation(
     AudioServerPlugInDriverRef inDriver,
     AudioObjectID inDeviceObjectID,
     UInt32 inClientID,
@@ -1150,7 +1150,7 @@ static OSStatus OffCommsWillDoIOOperation(
     return kAudioHardwareBadObjectError;
 }
 
-static OSStatus OffCommsBeginIOOperation(
+static OSStatus TurnOffBeginIOOperation(
     AudioServerPlugInDriverRef inDriver,
     AudioObjectID inDeviceObjectID,
     UInt32 inClientID,
@@ -1167,7 +1167,7 @@ static OSStatus OffCommsBeginIOOperation(
     return kAudioHardwareNoError;
 }
 
-static OSStatus OffCommsDoIOOperation(
+static OSStatus TurnOffDoIOOperation(
     AudioServerPlugInDriverRef inDriver,
     AudioObjectID inDeviceObjectID,
     AudioObjectID inStreamObjectID,
@@ -1190,20 +1190,20 @@ static OSStatus OffCommsDoIOOperation(
 
     if (inDeviceObjectID == kObjectID_SinkDevice &&
         inOperationID == kAudioServerPlugInIOOperationWriteMix) {
-        OffCommsRingWrite((const float *)ioMainBuffer, inIOBufferFrameSize);
+        TurnOffRingWrite((const float *)ioMainBuffer, inIOBufferFrameSize);
         return kAudioHardwareNoError;
     }
 
     if (inDeviceObjectID == kObjectID_MicDevice &&
         inOperationID == kAudioServerPlugInIOOperationReadInput) {
-        OffCommsRingRead((float *)ioMainBuffer, inIOBufferFrameSize);
+        TurnOffRingRead((float *)ioMainBuffer, inIOBufferFrameSize);
         return kAudioHardwareNoError;
     }
 
     return kAudioHardwareNoError;
 }
 
-static OSStatus OffCommsEndIOOperation(
+static OSStatus TurnOffEndIOOperation(
     AudioServerPlugInDriverRef inDriver,
     AudioObjectID inDeviceObjectID,
     UInt32 inClientID,
@@ -1226,35 +1226,35 @@ static OSStatus OffCommsEndIOOperation(
 
 static AudioServerPlugInDriverInterface gDriverInterface = {
     ._reserved = NULL,
-    .QueryInterface = OffCommsQueryInterface,
-    .AddRef = OffCommsAddRef,
-    .Release = OffCommsRelease,
-    .Initialize = OffCommsInitialize,
-    .CreateDevice = OffCommsCreateDevice,
-    .DestroyDevice = OffCommsDestroyDevice,
-    .AddDeviceClient = OffCommsAddDeviceClient,
-    .RemoveDeviceClient = OffCommsRemoveDeviceClient,
-    .PerformDeviceConfigurationChange = OffCommsPerformDeviceConfigurationChange,
-    .AbortDeviceConfigurationChange = OffCommsAbortDeviceConfigurationChange,
-    .HasProperty = OffCommsHasProperty,
-    .IsPropertySettable = OffCommsIsPropertySettable,
-    .GetPropertyDataSize = OffCommsGetPropertyDataSize,
-    .GetPropertyData = OffCommsGetPropertyData,
-    .SetPropertyData = OffCommsSetPropertyData,
-    .StartIO = OffCommsStartIO,
-    .StopIO = OffCommsStopIO,
-    .GetZeroTimeStamp = OffCommsGetZeroTimeStamp,
-    .WillDoIOOperation = OffCommsWillDoIOOperation,
-    .BeginIOOperation = OffCommsBeginIOOperation,
-    .DoIOOperation = OffCommsDoIOOperation,
-    .EndIOOperation = OffCommsEndIOOperation,
+    .QueryInterface = TurnOffQueryInterface,
+    .AddRef = TurnOffAddRef,
+    .Release = TurnOffRelease,
+    .Initialize = TurnOffInitialize,
+    .CreateDevice = TurnOffCreateDevice,
+    .DestroyDevice = TurnOffDestroyDevice,
+    .AddDeviceClient = TurnOffAddDeviceClient,
+    .RemoveDeviceClient = TurnOffRemoveDeviceClient,
+    .PerformDeviceConfigurationChange = TurnOffPerformDeviceConfigurationChange,
+    .AbortDeviceConfigurationChange = TurnOffAbortDeviceConfigurationChange,
+    .HasProperty = TurnOffHasProperty,
+    .IsPropertySettable = TurnOffIsPropertySettable,
+    .GetPropertyDataSize = TurnOffGetPropertyDataSize,
+    .GetPropertyData = TurnOffGetPropertyData,
+    .SetPropertyData = TurnOffSetPropertyData,
+    .StartIO = TurnOffStartIO,
+    .StopIO = TurnOffStopIO,
+    .GetZeroTimeStamp = TurnOffGetZeroTimeStamp,
+    .WillDoIOOperation = TurnOffWillDoIOOperation,
+    .BeginIOOperation = TurnOffBeginIOOperation,
+    .DoIOOperation = TurnOffDoIOOperation,
+    .EndIOOperation = TurnOffEndIOOperation,
 };
 
 static AudioServerPlugInDriverInterface *gDriverInterfacePtr = &gDriverInterface;
 static AudioServerPlugInDriverRef gDriverRef = &gDriverInterfacePtr;
 
 __attribute__((visibility("default")))
-void *OffCommsDriverCreate(CFAllocatorRef inAllocator, CFUUIDRef inRequestedTypeUUID) {
+void *TurnOffDriverCreate(CFAllocatorRef inAllocator, CFUUIDRef inRequestedTypeUUID) {
     (void)inAllocator;
     if (inRequestedTypeUUID == NULL) {
         return NULL;

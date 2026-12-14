@@ -25,7 +25,7 @@ import AppKit
         precondition(low.beside && low.frame.maxX < settings.minX-200+232 && screen.contains(low.frame))
         print("PASS permission guide tracks Settings, aligns with add and clears the Dock")
         var snap = Snapshot()
-        snap.discord = .offcomms
+        snap.discord = .turnoff
         snap.muted = true
         snap.active = ["Hex"]
         snap.hex = "Recording"
@@ -40,28 +40,28 @@ import AppKit
         precondition(snap.banner == .unknown)
         snap.discord = .inactive
         precondition(snap.banner == nil)
-        snap.discord = .offcomms
+        snap.discord = .turnoff
         snap.muted = false
         precondition(snap.banner == nil && snap.headline == "Discord input open")
         precondition(CallRoute.classify(nil) == .unknown)
         precondition(CallRoute.classify([]) == .inactive)
         let call = Inputs.Process(bundle: "com.hnc.DiscordCanary.helper.Renderer", devices: [Inputs.micUID])
         let bypass = Inputs.Process(bundle:"com.hnc.Discord",devices:["built-in"])
-        precondition(CallRoute.classify([call]) == .offcomms)
+        precondition(CallRoute.classify([call]) == .turnoff)
         precondition(CallRoute.classify([call, bypass]) == .other)
         precondition(CallRoute.classify([.init(bundle:"com.hnc.Discord",devices:[])]) == .unknown)
         precondition(CallApp.identify("com.hnc.Discordish") == nil)
         let teams = Inputs.Process(bundle:"com.microsoft.teams2.helper",devices:[Inputs.micUID])
         let real = Inputs.Process(bundle:"com.microsoft.teams2",devices:["physical"])
-        precondition(CallRoute.classify([teams,call],for:.teams) == .offcomms)
+        precondition(CallRoute.classify([teams,call],for:.teams) == .turnoff)
         precondition(CallRoute.classify([teams,real],for:.teams) == .other)
         snap.muted = true
         snap.outputSilent = true
-        snap.routes = [.discord:.offcomms,.teams:.other]
+        snap.routes = [.discord:.turnoff,.teams:.other]
         precondition(snap.banner == .wrongInput && snap.headline == "Check Teams input")
         snap.routes[.teams] = .unknown
         precondition(snap.banner == .unknown && !snap.headline.contains("silent"))
-        snap.routes = [.teams:.offcomms]
+        snap.routes = [.teams:.turnoff]
         precondition(snap.headline == "Teams input silent" && snap.discord == .inactive)
         precondition(Snapshot.unknownRoutes.count == CallApp.allCases.count && Snapshot.unknownRoutes.values.allSatisfy { $0 == .unknown })
         precondition(!Profile(name:"Claude Code",bundleID:"cli:claude",enabled:true).matches("cli:claude.other"))
@@ -101,7 +101,7 @@ import AppKit
         }
         precondition(!login || names.contains("cli:login"), "ancestry stopped at /usr/bin/login: \(names)")
 
-        // Auto-update: the symlink moves to a new versioned binary while OffComms runs.
+        // Auto-update: the symlink moves to a new versioned binary while TurnOff runs.
         var calls = 0
         var table = ["/v1/claude": "claude"]
         var cache = CommandSources.AliasCache(table, at: 0)
@@ -113,7 +113,7 @@ import AppKit
         precondition(cache.lookup("/v1/claude", now: 1.1) { calls += 1; return [:] } == "claude", "earlier session still matches")
         precondition(cache.lookup("/bin/zsh", now: 1.5) { calls += 1; return table } == nil && calls == 1)
 
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("offcomms-alias-\(getpid())")
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("turnoff-alias-\(getpid())")
         defer { try? FileManager.default.removeItem(at: root) }
         let fm = FileManager.default
         try! fm.createDirectory(at: root.appendingPathComponent("versions"), withIntermediateDirectories: true)

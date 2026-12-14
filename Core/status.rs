@@ -70,7 +70,7 @@ fn exchange(port: u16, version: u32, token: &[u8], body: &mut [u8]) -> Option<us
 /// token and body must be distinct, valid buffers for the duration of the call.
 /// The caller owns both. Zero means the capture state is unknown.
 #[no_mangle]
-pub unsafe extern "C" fn offcomms_status(
+pub unsafe extern "C" fn turnoff_status(
     port: u16,
     version: u32,
     token: *const u8,

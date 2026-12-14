@@ -67,12 +67,12 @@ private final class PlaybackTap {
               Inputs.values(route.device,kAudioDevicePropertyStreams,scope:kAudioObjectPropertyScopeOutput)?.count == 1,
               Inputs.values(route.device,kAudioDevicePropertyStreams,scope:kAudioObjectPropertyScopeInput) == [] else { return false }
         let desc = CATapDescription(processes:route.clients,deviceUID:route.uid,stream:0)
-        desc.name = "OffComms · Selected app"
+        desc.name = "TurnOff · Selected app"
         desc.isPrivate = true
         desc.muteBehavior = .mutedWhenTapped
         guard AudioHardwareCreateProcessTap(desc,&tap) == noErr else { return false }
         let properties: [String:Any] = [
-            kAudioAggregateDeviceNameKey:"OffComms · Playback",
+            kAudioAggregateDeviceNameKey:"TurnOff · Playback",
             kAudioAggregateDeviceUIDKey:"wtf.zayd.offcomms.playback." + UUID().uuidString,
             kAudioAggregateDeviceIsPrivateKey:true,
             kAudioAggregateDeviceMainSubDeviceKey:route.uid,

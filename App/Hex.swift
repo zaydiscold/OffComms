@@ -62,7 +62,7 @@ final class HexProbe: @unchecked Sendable {
         var body = Data(count:16384)
         let count = body.withUnsafeMutableBytes { (out: UnsafeMutableRawBufferPointer) in
             Array(endpoint.token.utf8).withUnsafeBufferPointer { token in
-                offcomms_status(endpoint.port, UInt32(version), token.baseAddress, token.count,
+                turnoff_status(endpoint.port, UInt32(version), token.baseAddress, token.count,
                                 out.bindMemory(to:UInt8.self).baseAddress, out.count)
             }
         }

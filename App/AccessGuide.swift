@@ -12,8 +12,8 @@ private final class FileTile: NSView, NSDraggingSource {
         super.init(frame:.zero)
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
-        setAccessibilityLabel("Drag OffComms to the list, or press to show in Finder")
-        toolTip = "Drag OffComms into the list. If it’s already there, turn on its switch."
+        setAccessibilityLabel("Drag TurnOff to the list, or press to show in Finder")
+        toolTip = "Drag TurnOff into the list. If it’s already there, turn on its switch."
     }
     required init?(coder:NSCoder) { nil }
     override func acceptsFirstMouse(for event:NSEvent?) -> Bool { true }
@@ -51,7 +51,7 @@ private struct GuideStrip: View {
                 Image(nsImage:appIcon(bundle)).renderingMode(.original)
                     .resizable().interpolation(.high).frame(width:38,height:38)
                 VStack(alignment:.leading,spacing:2) {
-                    Text(beside ? "Drag OffComms" : "Drag OffComms into the list").font(.system(size:12,weight:.semibold))
+                    Text(beside ? "Drag TurnOff" : "Drag TurnOff into the list").font(.system(size:12,weight:.semibold))
                     Text(beside ? "Then turn it on" : "Already listed? Turn on its switch.").font(.system(size:11)).foregroundStyle(.secondary)
                 }
                 Spacer(minLength:0)
@@ -86,7 +86,7 @@ final class AccessGuide {
             NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
         }
         let win = NSPanel(contentRect:.zero,styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
-        win.title = "Allow OffComms"
+        win.title = "Allow TurnOff"
         win.isOpaque = false
         win.backgroundColor = .clear
         win.hasShadow = true

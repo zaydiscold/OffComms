@@ -10,6 +10,13 @@ import Foundation
         for _ in 0..<20 { precondition(bridge.routeValid()) }
         closed()
         precondition(totalStarts() == 0)
+        simulate(0,5,0)
+        precondition(!bridge.routeValid())
+        closed()
+        bridge.stop()
+        simulate(0,4,0)
+        try bridge.start()
+        precondition(bridge.routeValid() && totalStarts() == 0)
         for i in 1...25 {
             for n: Int32 in [1,2,1] {
                 simulate(n,4,0)

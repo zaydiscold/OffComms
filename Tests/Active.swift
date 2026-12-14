@@ -1,4 +1,4 @@
-// A second process opens only OffComms. Monitor should identify it automatically.
+// A second process opens only TurnOff. Monitor should identify it automatically.
 // The test process receives no shortcuts, hooks or app-specific notifications.
 import Foundation
 import CoreAudio

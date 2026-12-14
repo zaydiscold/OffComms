@@ -57,7 +57,7 @@ final class Badge {
         panel.ignoresMouseEvents = true
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces,.fullScreenAuxiliary,.ignoresCycle,.stationary]
-        panel.title = "OffComms status"
+        panel.title = "TurnOff status"
         panel.isReleasedWhenClosed = false
         NotificationCenter.default.addObserver(self,selector:#selector(position),name:NSApplication.didChangeScreenParametersNotification,object:nil)
     }

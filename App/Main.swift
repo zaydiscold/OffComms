@@ -12,18 +12,18 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         let menu = NSMenu()
-        status = menu.addItem(withTitle: "OffComms", action: #selector(show), keyEquivalent: "")
+        status = menu.addItem(withTitle: "TurnOff", action: #selector(show), keyEquivalent: "")
         manual = menu.addItem(withTitle: "Mute now", action: #selector(toggle), keyEquivalent: "m")
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Open OffComms", action: #selector(show), keyEquivalent: ",")
-        menu.addItem(withTitle: "Quit OffComms", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: "Open TurnOff", action: #selector(show), keyEquivalent: ",")
+        menu.addItem(withTitle: "Quit TurnOff", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         for entry in menu.items where entry.action != #selector(NSApplication.terminate(_:)) { entry.target = self }
         item.menu = menu
         let host = NSHostingController(rootView: Panel(model: model))
         window = NSWindow(contentViewController: host)
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.appearance = NSAppearance(named: .darkAqua)
-        window.title = "OffComms"
+        window.title = "TurnOff"
         window.isReleasedWhenClosed = false
         window.delegate = self
         let power = NSWorkspace.shared.notificationCenter
@@ -55,7 +55,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard model.running, let mic = Inputs.driver,
               Inputs.values(mic,kAudioDevicePropertyDeviceIsRunningSomewhere)?.first == 1 else { return .terminateNow }
         let alert = NSAlert()
-        alert.messageText = "An app is using OffComms"
+        alert.messageText = "An app is using TurnOff"
         alert.informativeText = "Quitting will silence that mic. Switch your call back to your usual microphone if you want to keep talking."
         alert.addButton(withTitle: "Keep Running")
         alert.addButton(withTitle: "Quit")
@@ -79,19 +79,30 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let image = NSImage(systemSymbolName: icon, accessibilityDescription: model.headline)
         image?.isTemplate = true
         item.button?.image = image
-        status.title = "OffComms · " + model.headline
+        status.title = "TurnOff · " + model.headline
         item.button?.toolTip = status.title
         manual.title = model.manual ? "Release manual mute" : "Mute now"
     }
 }
 
-@main enum OffComms {
+@main enum TurnOff {
     static func main() {
         // A second process must never mix unmuted audio into a muted feed.
-        do { try Store.prepare() } catch { fputs("OffComms configuration unavailable.\n", stderr); exit(1) }
+        do { try Store.prepare() } catch { fputs("TurnOff configuration unavailable.\n", stderr); exit(1) }
         let lock = open(Store.root.appendingPathComponent("writer.lock").path, O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC, 0o600)
         guard lock >= 0, flock(lock, LOCK_EX | LOCK_NB) == 0 else {
-            fputs("OffComms is already running or cannot acquire the audio lock.\n", stderr)
+            let app = NSApplication.shared
+            app.setActivationPolicy(.accessory)
+            let other = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "wtf.zayd.offcomms")
+                .first { $0.processIdentifier != getpid() }
+            if let other { other.activate(options: []) }
+            if other?.bundleURL != Bundle.main.bundleURL && !CommandLine.arguments.contains("--background") {
+                app.activate(ignoringOtherApps:true)
+                let alert = NSAlert()
+                alert.messageText = other == nil ? "Can’t start TurnOff" : "Another copy is running"
+                alert.informativeText = other?.bundleURL.map { "After your call, turn off Open at login and quit the copy at " + $0.path + ". Then open TurnOff." } ?? "Check access to the settings folder and try again."
+                alert.runModal()
+            }
             exit(1)
         }
         defer { close(lock) }

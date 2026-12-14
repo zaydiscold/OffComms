@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Windows.Automation;
 
-namespace OffComms;
+namespace TurnOff;
 
 internal sealed class CallMic(AutomationElement mic, AutomationElement call, AutomationElement? deafen) : IMic
 {

@@ -25,7 +25,7 @@ private func idleDevice(_ id: String) throws -> AudioDeviceID {
     var running: UInt32 = 0
     addr.mSelector = kAudioDevicePropertyDeviceIsRunningSomewhere
     try check(AudioObjectGetPropertyData(device, &addr, 0, nil, &size, &running), "Check \(id)")
-    guard running == 0 else { throw Failure("Device \(id) is in use. Quit OffComms and disconnect all call apps.") }
+    guard running == 0 else { throw Failure("Device \(id) is in use. Quit TurnOff and disconnect all call apps.") }
     return device
 }
 

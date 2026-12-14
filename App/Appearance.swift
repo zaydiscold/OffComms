@@ -27,7 +27,7 @@ struct Intro: View {
                         .animation(.interpolatingSpring(stiffness:240,damping:14).delay(Double(index)*0.028),value:landed)
                 }
             }.frame(height:98).shadow(color:.mint.opacity(0.25),radius:16)
-            Text("OffComms").font(.system(size:28,weight:.semibold,design:.rounded)).tracking(-0.6)
+            Text("TurnOff").font(.system(size:28,weight:.semibold,design:.rounded)).tracking(-0.6)
                 .opacity(landed ? 1 : 0).offset(y:landed ? 0 : 6).animation(.easeOut(duration:0.35).delay(0.16),value:landed)
         }.frame(maxWidth:.infinity,maxHeight:.infinity)
             .background {

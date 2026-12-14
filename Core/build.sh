@@ -7,7 +7,7 @@ trap 'rm -rf "$tmp"' EXIT
 compile() {
     MACOSX_DEPLOYMENT_TARGET=14.2 rustc --edition=2021 -Dwarnings -C opt-level=3 -C panic=abort --crate-type=staticlib Core/status.rs "$@"
 }
-if [[ ${OFFCOMMS_RELEASE:-0} == 1 ]]; then
+if [[ ${TURNOFF_RELEASE:-0} == 1 ]]; then
     for target in aarch64 x86_64; do
         compile --target "$target-apple-darwin" -o "$tmp/$target.a"
     done
