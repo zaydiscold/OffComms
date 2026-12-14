@@ -15,6 +15,12 @@ xcrun clang -std=c11 -O2 -Wall -Wextra -Werror -framework CoreAudio -framework C
 build/release-driver-test /Library/Audio/Plug-Ins/HAL/OffComms.driver/Contents/MacOS/OffCommsDriver
 ```
 
+## Additional release checks
+
+The published disk image was downloaded without signing into GitHub. Its SHA-256 matched the signed checksum, its stapled ticket validated, and Gatekeeper accepted it as Notarized Developer ID. A Homebrew cask dry run and fetch produced the same image. This did not test a complete Homebrew installation. The public Mac and Windows build jobs passed.
+
+The standalone demand test links simulated Core Audio devices to the production bridge. With no readers it started zero devices. Across 25 reconnects with one or two readers, the physical input and sink started once per session and stopped after the last reader left. Startup errors, a lost device query and an input switch released both devices. Real client timing still needs a separate check.
+
 ## Live testing
 
 Disconnect from calls and stop streaming first. With the driver loaded and OffComms quit, `Tests/live.sh`, `Tests/active.sh` and `Tests/integration.sh` exercise the virtual input with synthetic tones. Never run them while someone is listening. `Tests/command-input.sh` starts a separate virtual mic reader and discards all buffers.

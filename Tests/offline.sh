@@ -6,6 +6,9 @@ cd "$(dirname "$0")/.."
 ./Tests/commands.sh
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+xcrun clang -std=c11 -O2 -fblocks -Werror -c Tests/DemandHAL.c -o "$tmp/demand.o"
+xcrun swiftc -O -warnings-as-errors -parse-as-library -import-objc-header Tests/DemandHAL.h "$tmp/demand.o" Audio/{Gate,AudioBridge}.swift Tests/Demand.swift -o "$tmp/demand"
+"$tmp/demand"
 xcrun swiftc -O -warnings-as-errors -parse-as-library App/{Profiles,Discovery}.swift Tests/DiscoveryTests.swift -o "$tmp/discovery"
 "$tmp/discovery"
 rustc --edition=2021 --test Core/status.rs -o "$tmp/transport"
