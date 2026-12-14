@@ -15,7 +15,7 @@ TurnOff gives your call a second microphone. It goes quiet when a watched app st
 3. In Discord, Teams or another call app, select **TurnOff** as the microphone. Keep your usual mic as the Mac default.
 4. Pick the apps you dictate into. Open **Check setup** and try a private mic test. Talk, dictate, then talk again. The call meter should drop and come back.
 
-Prefer Homebrew? Review the [cask](Casks/turnoff.rb) first. On Homebrew versions that require trust, approve only this cask.
+Using Homebrew 7? Review the [cask](Casks/turnoff.rb) first. Approve only this cask.
 
 ```sh
 brew tap zaydiscold/turnoff https://github.com/zaydiscold/TurnOff

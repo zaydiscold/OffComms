@@ -17,7 +17,9 @@ build/release-driver-test /Library/Audio/Plug-Ins/HAL/TurnOff.driver/Contents/Ma
 
 ## Additional release checks
 
-The 0.6.0 disk image was downloaded without signing into GitHub. Its SHA-256 matched the signed checksum, its stapled ticket validated, and Gatekeeper accepted it as Notarized Developer ID. A Homebrew cask dry run and fetch produced the same image. This did not test a complete Homebrew installation. The public Mac and Windows build jobs passed.
+The 0.7.0 disk image was downloaded without signing into GitHub. Its SHA-256 matched the signed checksum, its stapled ticket validated, and Gatekeeper accepted it as Notarized Developer ID. The previous OffComms latest-download URL returned identical bytes. A Homebrew 7 cask dry run and fetch passed. A full Homebrew install and upgrade from 0.6.0 remain untested.
+
+Release tag [v0.7.0](https://github.com/zaydiscold/TurnOff/releases/tag/v0.7.0) points to source commit `7c6a8a13553ce6addb6593c13122af811df03828`. The published TurnOff.dmg SHA-256 is `8b17e21a6e67e165c1af539ccd3239795fc7ddf6ffda5a3f28dfa9ca70b6d879`.
 
 The standalone demand test links simulated Core Audio devices to the production bridge. With no readers it started zero devices. Across 25 reconnects with one or two readers, the physical input and sink started once per session and stopped after the last reader left. Startup errors, a lost device query and an input switch released both devices. Real client timing still needs a separate check.
 
@@ -37,7 +39,7 @@ For a real call, ask a consenting listener to verify first and last words, quick
 
 ## Check the download
 
-Download all three release files into the same directory. On a Mac, run the following commands there. The first verifies the installer bytes and the next two check the Apple ticket and Gatekeeper assessment.
+Download TurnOff.dmg, SHA256SUMS and SHA256SUMS.sig into the same directory. On a Mac, run the following commands there. The first verifies the installer bytes and the next two check the Apple ticket and Gatekeeper assessment.
 
 ```sh
 shasum -a 256 -c SHA256SUMS

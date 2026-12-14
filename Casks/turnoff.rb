@@ -9,16 +9,16 @@ cask "turnoff" do
 
   depends_on macos: :sonoma
 
-  preflight do
-    if File.exist?("/Library/Audio/Plug-Ins/HAL/OffComms.driver")
-      odie "Remove the prior OffComms driver before installing TurnOff. See the upgrade guide on GitHub."
+  preflight_steps do
+    if_path_exists "/Library/Audio/Plug-Ins/HAL/OffComms.driver" do
+      warn "Remove OffComms.driver before installing TurnOff. See the upgrade guide on GitHub."
+      run "/usr/bin/false"
     end
   end
 
   app "TurnOff.app"
   artifact "TurnOff.driver", target: "/Library/Audio/Plug-Ins/HAL/TurnOff.driver"
   binary "#{appdir}/TurnOff.app/Contents/Resources/turnoff"
-
   binary "#{appdir}/TurnOff.app/Contents/Resources/offcomms"
 
   uninstall quit: "wtf.zayd.offcomms"
