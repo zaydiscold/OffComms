@@ -22,3 +22,19 @@ Disconnect from calls and stop streaming first. With the driver loaded and OffCo
 With OffComms running, Hex idle and optional playback reduction off, `Tests/observe.sh --hooks` checks for signal, silence and recovery using the virtual mic. This measures settled windows and cannot prove the beginning or end of speech was private. A previous build passed two such windows with zero nonzero samples over 82,432 muted frames. The new version opens the physical input on demand, so it needs its own live checks.
 
 For a real call, ask a consenting listener to verify first and last words, quick taps, cancellation, overlapping recordings, leave and rejoin, manually muted entry, audio device fallback, and sleep and wake. Check OBS separately. Do not claim receiver verification based on a local test. Live Discord restoration and Teams calls remain unverified.
+
+## Check the download
+
+Download all three release files into the same directory. On a Mac, run the following commands there. The first verifies the installer bytes and the next two check the Apple ticket and Gatekeeper assessment.
+
+```sh
+shasum -a 256 -c SHA256SUMS
+xcrun stapler validate OffComms.dmg
+spctl --assess --type open --context context:primary-signature -vv OffComms.dmg
+```
+
+To check the detached SSH signature against a trusted checkout, use the [release signer](release-signers) from that checkout.
+
+```sh
+ssh-keygen -Y verify -f docs/release-signers -n offcomms -I 21329260+zaydiscold@users.noreply.github.com -s SHA256SUMS.sig < SHA256SUMS
+```
