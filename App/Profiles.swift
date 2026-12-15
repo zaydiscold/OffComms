@@ -12,28 +12,8 @@ struct Profile: Codable, Identifiable, Equatable {
     }
 }
 
-enum DriverFiles {
-    static let folder = URL(fileURLWithPath:"/Library/Audio/Plug-Ins/HAL", isDirectory:true)
-    case missing, legacy, current, duplicate
-    static func inspect(_ folder: URL = folder) -> Self {
-        let files = FileManager.default
-        let old = files.fileExists(atPath:folder.appendingPathComponent("OffComms.driver").path)
-        let new = files.fileExists(atPath:folder.appendingPathComponent("TurnOff.driver").path)
-        return old ? (new ? .duplicate : .legacy) : (new ? .current : .missing)
-    }
-    var instructions: String {
-        switch self {
-        case .duplicate: return "Two copies of the same driver are installed. After your call, move only OffComms.driver to Trash. Keep TurnOff.driver and restart your Mac."
-        case .legacy: return "After your call, move OffComms.driver to Trash. Copy TurnOff.driver from the disk image into Audio Drivers, then restart your Mac."
-        case .current: return "The driver is installed. TurnOff will start when the mic appears. If it stays missing, restart your Mac after your call."
-        case .missing: return "Drag TurnOff.driver from the disk image to Audio Drivers and approve the copy."
-        }
-    }
-}
-
 enum Store {
-    // Keep the original lock, hooks and profiles shared across upgrades.
-    static let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/OffComms")
+    static let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/TurnOff")
     static let profiles = root.appendingPathComponent("apps.json")
     static let hooks = root.appendingPathComponent("sessions")
     static let builtin = [

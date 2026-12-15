@@ -28,8 +28,8 @@ OSStatus AudioObjectGetPropertyData(AudioObjectID device, const AudioObjectPrope
         case kAudioHardwarePropertyTranslateUIDToDevice: {
             assert(qualifierSize == sizeof(CFStringRef));
             CFStringRef uid = *(const CFStringRef *)qualifier;
-            if (CFEqual(uid, CFSTR("wtf.zayd.offcomms.microphone"))) value = mic;
-            else if (CFEqual(uid, CFSTR("wtf.zayd.offcomms.microphone.sink"))) value = sink;
+            if (CFEqual(uid, CFSTR("wtf.zayd.turnoff.microphone"))) value = mic;
+            else if (CFEqual(uid, CFSTR("wtf.zayd.turnoff.microphone.sink"))) value = sink;
             else return kAudioHardwareBadDeviceError;
             break;
         }

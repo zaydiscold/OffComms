@@ -46,7 +46,7 @@ internal static class Program
         if (names.Any(x => x.Length == 0 || x.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) ||
             watches.Overlaps(Calls)) return Invalid();
 
-        using var mutex = new Mutex(false, @"Local\OffComms.ButtonOwner");
+        using var mutex = new Mutex(false, @"Local\TurnOff.ButtonOwner");
         bool locked = false;
         if (target != null)
         {

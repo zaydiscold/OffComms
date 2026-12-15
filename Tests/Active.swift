@@ -16,7 +16,7 @@ import CoreAudio
         try bridge.startTestTone()
         defer { bridge.stop() }
         let monitor = Monitor()
-        let selected = Profile(name: "Test Reader", bundleID: "wtf.zayd.offcomms.test-reader", enabled: true)
+        let selected = Profile(name: "Test Reader", bundleID: "wtf.zayd.turnoff.test-reader", enabled: true)
         let detected = DispatchSemaphore(value: 0)
         monitor.start(profiles: [selected], configError: nil, manual: false, realAudio: false,
                       gate: { bridge.setMuted($0) }, deliver: { snapshot in

@@ -143,7 +143,7 @@ private final class Mixer: VolumeControl {
         stepped.update(percent:nil)
         precondition(headset.values["speaker"] == 0.8125)
         print("PASS stepped headset restores after volume quantization")
-        let domain = "wtf.zayd.offcomms.test.\(UUID().uuidString)"
+        let domain = "wtf.zayd.turnoff.test.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName:domain)!
         defer {defaults.removePersistentDomain(forName:domain)}
         Speakers(mixer,defaults:defaults).update(percent:0)

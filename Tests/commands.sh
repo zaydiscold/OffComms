@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export HOME="$(mktemp -d)"
 trap 'rm -rf "$HOME"' EXIT
-dir="$HOME/Library/Application Support/OffComms/sessions"
+dir="$HOME/Library/Application Support/TurnOff/sessions"
 wait_for_session() {
     for _ in {1..120}; do
         for item in "$dir"/*; do if [[ -d "$item" ]]; then echo "$item"; return 0; fi; done

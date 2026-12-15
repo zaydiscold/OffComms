@@ -14,12 +14,10 @@ The app processes samples in memory. It does not save recordings or transcripts.
 
 ## Hooks
 
-The command lives in `/Applications/TurnOff.app/Contents/Resources/turnoff`. Homebrew also links it onto your PATH. For a recorder that runs in the foreground, use `turnoff run /path/to/recorder`. The recorder waits for a local mute acknowledgement. Do not wrap an entire interactive shell, or a program that immediately detaches from its recorder.
+The command lives in `/Applications/TurnOff.app/Contents/Resources/turnoff`. For a recorder that runs in the foreground, use `turnoff run /path/to/recorder`. The recorder waits for a local mute acknowledgement. Do not wrap an entire interactive shell, or a program that immediately detaches from its recorder.
 
 Integrations can instead call `turnoff begin` and save the returned ID. Wait for success before recording and run `turnoff end "$id"` on every exit and cancellation. Sessions overlap. A crashed integration can leave one behind. Click the session count next to Quit to see IDs and ages. End a session only after confirming its recorder has stopped. Use `turnoff list` and end only the ID you own, after recording has stopped. If the call uses a different input, a successful hook cannot silence it.
 
-## Update or remove
+## Remove TurnOff
 
-For the 0.6.0 rename, [follow the upgrade guide](../README.md#upgrading-from-offcomms).
-
-Switch the call back to your usual microphone before quitting. Turn off launch at login. For a manual install, replace both items from a newer signed download or move both to Trash to remove them. The driver lives at `/Library/Audio/Plug-Ins/HAL/TurnOff.driver`. Restart your Mac to load or unload the driver. For Homebrew, use `brew upgrade --cask turnoff` or `brew uninstall --cask turnoff`. Settings and session IDs live in `~/Library/Application Support/OffComms`. Optional preferences are stored in the `wtf.zayd.offcomms` defaults domain.
+Choose your usual mic in the call app, turn off Open at login and quit TurnOff. Move TurnOff.app from Applications and `/Library/Audio/Plug-Ins/HAL/TurnOff.driver` to Trash. Restart the Mac when convenient. Local settings live in `~/Library/Application Support/TurnOff` and the `wtf.zayd.turnoff` preferences domain.

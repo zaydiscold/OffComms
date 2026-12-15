@@ -202,7 +202,7 @@ final class DiscordButton: MuteButton {
 
 /// Accessibility is slower than audio. Invalidate pending work on cancellation.
 final class DiscordSync {
-    private let queue = DispatchQueue(label: "wtf.zayd.offcomms.discord")
+    private let queue = DispatchQueue(label: "wtf.zayd.turnoff.discord")
     private let lock = NSLock()
     private var revision = 0
     private var last: Request?

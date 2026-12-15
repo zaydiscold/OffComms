@@ -110,8 +110,8 @@ int main(int argc, char **argv) {
     driver = factory(NULL, kAudioServerPlugInTypeUUID);
     AudioServerPlugInHostInterface host = {0};
     CHECK(driver && (*driver)->Initialize(driver, &host) == noErr);
-    mic = resolve(CFSTR("wtf.zayd.offcomms.microphone"));
-    sink = resolve(CFSTR("wtf.zayd.offcomms.microphone.sink"));
+    mic = resolve(CFSTR("wtf.zayd.turnoff.microphone"));
+    sink = resolve(CFSTR("wtf.zayd.turnoff.microphone.sink"));
     CHECK(mic && sink && mic != sink && !resolve(CFSTR("not.turnoff")));
     CFStringRef name = NULL;
     get(mic, kAudioObjectPropertyName, kAudioObjectPropertyScopeGlobal, &name, sizeof name);

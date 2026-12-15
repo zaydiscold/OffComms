@@ -1,30 +1,18 @@
 cask "turnoff" do
-  version "0.7.0"
-  sha256 "8b17e21a6e67e165c1af539ccd3239795fc7ddf6ffda5a3f28dfa9ca70b6d879"
+  version "1.0.0"
+  sha256 "f4ccf53b36c1da7d6b012113b190076096b5dd8358cbb2fa2633467890b6b5ec"
 
-  url "https://github.com/zaydiscold/TurnOff/releases/download/v#{version}/TurnOff.dmg"
+  url "https://github.com/zaydiscold/TurnOff/releases/download/v#{version}/TurnOff.zip"
   name "TurnOff"
-  desc "Virtual call microphone that goes quiet while you dictate"
+  desc "Mute your call mic while you dictate"
   homepage "https://github.com/zaydiscold/TurnOff"
 
   depends_on macos: :sonoma
 
-  preflight_steps do
-    if_path_exists "/Library/Audio/Plug-Ins/HAL/OffComms.driver" do
-      warn "Remove OffComms.driver before installing TurnOff. See the upgrade guide on GitHub."
-      run "/usr/bin/false"
-    end
-  end
+  installer manual: "Install TurnOff.app"
 
-  app "TurnOff.app"
-  artifact "TurnOff.driver", target: "/Library/Audio/Plug-Ins/HAL/TurnOff.driver"
-  binary "#{appdir}/TurnOff.app/Contents/Resources/turnoff"
-  binary "#{appdir}/TurnOff.app/Contents/Resources/offcomms"
+  uninstall quit:   "wtf.zayd.turnoff",
+            delete: ["/Applications/TurnOff.app", "/Library/Audio/Plug-Ins/HAL/TurnOff.driver"]
 
-  uninstall quit: "wtf.zayd.offcomms"
-
-  caveats <<~EOS
-    Requires macOS 14.2 or later. Restart if the TurnOff input is missing.
-    Choose TurnOff in your call app and leave your Mac default mic unchanged.
-  EOS
+  caveats "Requires macOS 14.2 or later. Run Install TurnOff between calls."
 end

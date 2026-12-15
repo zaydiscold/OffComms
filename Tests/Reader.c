@@ -12,7 +12,7 @@ static OSStatus discard(AudioDeviceID device, const AudioTimeStamp *now, const A
 }
 int main(void) {
     AudioObjectPropertyAddress addr = { kAudioHardwarePropertyTranslateUIDToDevice, kAudioObjectPropertyScopeGlobal, 0 };
-    CFStringRef uid = CFSTR("wtf.zayd.offcomms.microphone");
+    CFStringRef uid = CFSTR("wtf.zayd.turnoff.microphone");
     AudioDeviceID device = kAudioObjectUnknown;
     UInt32 size = sizeof device;
     OSStatus status = AudioObjectGetPropertyData(kAudioObjectSystemObject, &addr, sizeof uid, &uid, &size, &device);

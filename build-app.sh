@@ -15,7 +15,6 @@ cp build/TurnOff.iconset/icon_128x128.png "$app/Contents/Resources/Tile.png"
 cp Info.plist "$app/Contents/"
 cp Audio/THIRD-PARTY.txt "$app/Contents/Resources/"
 cp LICENSE turnoff "$app/Contents/Resources/"
-cp turnoff "$app/Contents/Resources/offcomms"
 architectures=("$(uname -m)")
 if [[ ${TURNOFF_RELEASE:-0} == 1 ]]; then architectures=(arm64 x86_64); fi
 slices=()

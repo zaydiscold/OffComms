@@ -15,7 +15,7 @@ final class HexProbe: @unchecked Sendable {
         let pid: Int32?
         let capture: Capture?
     }
-    private let transport = DispatchQueue(label: "wtf.zayd.offcomms.hex", qos: .userInitiated)
+    private let transport = DispatchQueue(label: "wtf.zayd.turnoff.hex", qos: .userInitiated)
     // Owned exclusively by transport. Never retain a capture result here.
     private var cached: (stamp: stat, endpoint: Endpoint)?
     private let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/hex/local-api.json")

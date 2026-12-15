@@ -14,7 +14,7 @@ struct Panel: View {
     @State private var launching = !CommandLine.arguments.contains("--background")
 
     @ViewBuilder var body: some View {
-        if !model.running && model.error != nil && (model.duplicateDriver || Inputs.driver == nil) {
+        if !model.running && model.error != nil && Inputs.driver == nil {
             MicrophoneSetup(model:model)
         } else {
             controls
@@ -35,10 +35,6 @@ struct Panel: View {
                 Button(model.running ? "Stop" : "Start") {
                     if model.running { model.stop() } else { model.start() }
                 }.controlSize(.large).disabled(model.waiting)
-            }
-            if model.legacyDriver {
-                Text("Your call mic still appears as OffComms. Keep it selected. To rename it, replace the old driver after your call and restart.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false, vertical:true)
             }
             if let issue = model.configError ?? model.error {
                 HStack {

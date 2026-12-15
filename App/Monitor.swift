@@ -70,8 +70,8 @@ struct Snapshot: Equatable {
 
 /// The audio gate gets a heartbeat even while a menu or file picker is open.
 final class Monitor {
-    private let queue = DispatchQueue(label: "wtf.zayd.offcomms.monitor", qos: .userInteractive)
-    private let scanner = DispatchQueue(label: "wtf.zayd.offcomms.scan", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "wtf.zayd.turnoff.monitor", qos: .userInteractive)
+    private let scanner = DispatchQueue(label: "wtf.zayd.turnoff.scan", qos: .userInitiated)
     private var watchList = Inputs.WatchList()
     private var scanning = false
     private var scanTime = -Double.infinity

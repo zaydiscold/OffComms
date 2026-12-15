@@ -7,9 +7,9 @@
 // Minimal CoreAudio AudioServerPlugIn virtual microphone driver for TurnOff.
 //
 // Exposes two devices inside coreaudiod:
-//   1. "TurnOff" (UID: "wtf.zayd.offcomms.microphone")
+//   1. "TurnOff" (UID: "wtf.zayd.turnoff.microphone")
 //      Visible 48 kHz mono float32 virtual input device for call apps.
-//   2. "TurnOff (Internal Sink)" (UID: "wtf.zayd.offcomms.microphone.sink")
+//   2. "TurnOff (Internal Sink)" (UID: "wtf.zayd.turnoff.microphone.sink")
 //      Hidden 48 kHz mono float32 output sink that TurnOff writes processed capture
 //      audio into.
 
@@ -397,7 +397,7 @@ static OSStatus TurnOffPlugInGetPropertyData(
 
         case kAudioPlugInPropertyBundleID:
             if (inDataSize < sizeof(CFStringRef)) return kAudioHardwareBadPropertySizeError;
-            *((CFStringRef *)outData) = CFSTR("wtf.zayd.offcomms.microphone.driver");
+            *((CFStringRef *)outData) = CFSTR("wtf.zayd.turnoff.microphone.driver");
             *outDataSize = sizeof(CFStringRef);
             return kAudioHardwareNoError;
 
@@ -425,9 +425,9 @@ static OSStatus TurnOffPlugInGetPropertyData(
             CFStringRef uid = *((const CFStringRef *)inQualifierData);
             AudioObjectID found = kAudioObjectUnknown;
             if (uid != NULL) {
-                if (CFStringCompare(uid, CFSTR("wtf.zayd.offcomms.microphone"), 0) == kCFCompareEqualTo) {
+                if (CFStringCompare(uid, CFSTR("wtf.zayd.turnoff.microphone"), 0) == kCFCompareEqualTo) {
                     found = kObjectID_MicDevice;
-                } else if (CFStringCompare(uid, CFSTR("wtf.zayd.offcomms.microphone.sink"), 0) == kCFCompareEqualTo) {
+                } else if (CFStringCompare(uid, CFSTR("wtf.zayd.turnoff.microphone.sink"), 0) == kCFCompareEqualTo) {
                     found = kObjectID_SinkDevice;
                 }
             }
@@ -605,16 +605,16 @@ static OSStatus TurnOffDeviceGetPropertyData(
         case kAudioDevicePropertyDeviceUID:
             if (inDataSize < sizeof(CFStringRef)) return kAudioHardwareBadPropertySizeError;
             *((CFStringRef *)outData) = isMic
-                ? CFSTR("wtf.zayd.offcomms.microphone")
-                : CFSTR("wtf.zayd.offcomms.microphone.sink");
+                ? CFSTR("wtf.zayd.turnoff.microphone")
+                : CFSTR("wtf.zayd.turnoff.microphone.sink");
             *outDataSize = sizeof(CFStringRef);
             return kAudioHardwareNoError;
 
         case kAudioDevicePropertyModelUID:
             if (inDataSize < sizeof(CFStringRef)) return kAudioHardwareBadPropertySizeError;
             *((CFStringRef *)outData) = isMic
-                ? CFSTR("wtf.zayd.offcomms.microphone.model")
-                : CFSTR("wtf.zayd.offcomms.microphone.sink.model");
+                ? CFSTR("wtf.zayd.turnoff.microphone.model")
+                : CFSTR("wtf.zayd.turnoff.microphone.sink.model");
             *outDataSize = sizeof(CFStringRef);
             return kAudioHardwareNoError;
 

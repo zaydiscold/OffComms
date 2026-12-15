@@ -111,13 +111,6 @@ struct SetupCheck: View {
                 .font(.caption).foregroundStyle(.secondary)
             Divider()
             Link("Setup guide and updates", destination:URL(string:"https://github.com/zaydiscold/TurnOff#install")!)
-            if FileManager.default.fileExists(atPath:"/Applications/OffComms.app") {
-                Text("Remove the old OffComms app after your call. If it opened at login, switch that off there before enabling it here.")
-                    .font(.caption).foregroundStyle(.orange)
-                Button("Show old copy") {
-                    NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath:"/Applications/OffComms.app")])
-                }
-            }
             Toggle("Open TurnOff at login",isOn:Binding(get:{ login == .enabled || login == .requiresApproval },set:{ enable in
                 do {
                     if enable { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }

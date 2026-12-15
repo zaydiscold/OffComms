@@ -93,7 +93,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard lock >= 0, flock(lock, LOCK_EX | LOCK_NB) == 0 else {
             let app = NSApplication.shared
             app.setActivationPolicy(.accessory)
-            let other = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "wtf.zayd.offcomms")
+            let other = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "wtf.zayd.turnoff")
                 .first { $0.processIdentifier != getpid() }
             if let other { other.activate(options: []) }
             if other?.bundleURL != Bundle.main.bundleURL && !CommandLine.arguments.contains("--background") {

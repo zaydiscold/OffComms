@@ -2,7 +2,7 @@ import CoreAudio
 import AppKit
 
 enum Inputs {
-    static let micUID = "wtf.zayd.offcomms.microphone"
+    static let micUID = "wtf.zayd.turnoff.microphone"
     static let system = AudioObjectID(kAudioObjectSystemObject)
     struct Process {
         let bundle: String

@@ -91,8 +91,8 @@ final class Probe {
 }
 
 func withTestInput(_ test: (Probe) throws -> Void) throws {
-    let mic = try idleDevice("wtf.zayd.offcomms.microphone")
-    _ = try idleDevice("wtf.zayd.offcomms.microphone.sink")
+    let mic = try idleDevice("wtf.zayd.turnoff.microphone")
+    _ = try idleDevice("wtf.zayd.turnoff.microphone.sink")
     let probe = Probe()
     var proc: AudioDeviceIOProcID?
     try check(AudioDeviceCreateIOProcIDWithBlock(&proc, mic, nil) { _, input, _, _, _ in

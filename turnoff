@@ -1,7 +1,7 @@
 #!/bin/bash
 # Each invocation owns a single local recording session.
 set -euo pipefail
-dir="$HOME/Library/Application Support/OffComms/sessions"
+dir="$HOME/Library/Application Support/TurnOff/sessions"
 umask 077
 
 finish() {

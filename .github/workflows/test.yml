@@ -10,7 +10,7 @@ jobs:
         with:
           persist-credentials: false
       - run: ./Tests/offline.sh
-      - run: ./Audio/build-driver.sh && ./build-app.sh
+      - run: ./Tools/package.sh --local && ./Tests/installer.sh
   windows:
     runs-on: windows-latest
     steps:

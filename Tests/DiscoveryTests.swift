@@ -5,16 +5,6 @@ import Foundation
         let files = FileManager.default
         let root = files.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? files.removeItem(at:root) }
-        let old = root.appendingPathComponent("OffComms.driver")
-        let new = root.appendingPathComponent("TurnOff.driver")
-        precondition(DriverFiles.inspect(root) == .missing)
-        try files.createDirectory(at:old, withIntermediateDirectories:true)
-        precondition(DriverFiles.inspect(root) == .legacy)
-        try files.createDirectory(at:new, withIntermediateDirectories:true)
-        precondition(DriverFiles.inspect(root) == .duplicate)
-        try files.removeItem(at:old)
-        precondition(DriverFiles.inspect(root) == .current)
-        print("PASS missing, prior, duplicate and upgraded driver layouts")
         let installed = root.appendingPathComponent("Applications")
         @discardableResult func app(_ path: String, _ bundle: String, mic: Bool = false,
                                     web: Bool = false, under: URL? = nil) throws -> URL {
@@ -46,7 +36,7 @@ import Foundation
         try app("Teams","com.microsoft.teams2",mic:true)
         try app("Discord Canary","com.hnc.DiscordCanary",mic:true)
         try app("OBS","com.obsproject.obs-studio",mic:true)
-        try app("TurnOff","wtf.zayd.offcomms",mic:true)
+        try app("TurnOff","wtf.zayd.turnoff",mic:true)
         let duplicate = try app("Another copy","COM.NousResearch.HERMES",mic:true,under:root)
         let outside = try app("Running","test.external",mic:true,under:root)
         let apps = Discovery.scan(roots:[installed],running:[wispr,duplicate,outside])

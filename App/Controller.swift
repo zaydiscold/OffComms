@@ -8,8 +8,6 @@ final class Controller: ObservableObject {
     @Published var profiles = [Profile]()
     @Published var snap = Snapshot()
     @Published var running = false
-    @Published var legacyDriver = false
-    @Published var duplicateDriver = false
     @Published var waiting = false
     @Published var manual = UserDefaults.standard.bool(forKey: "manual")
     @Published var error: String?
@@ -171,10 +169,7 @@ final class Controller: ObservableObject {
         reload()
         error = nil
         speakerNote = speakers.update(percent:nil)
-        duplicateDriver = DriverFiles.inspect() == .duplicate
-        guard !duplicateDriver else { error = DriverFiles.duplicate.instructions; return }
-        guard let mic = Inputs.driver else { error = "TurnOff driver unavailable. Check the installation."; return }
-        legacyDriver = Inputs.string(mic, kAudioObjectPropertyName) == "OffComms"
+        guard Inputs.driver != nil else { error = "Waiting for the TurnOff microphone."; return }
         if denied {
             error = "Allow TurnOff under Privacy & Security → Microphone, then restart the app."
             return

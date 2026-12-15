@@ -37,7 +37,7 @@ enum Discovery {
     static func isCallOrStream(_ bundleID: String) -> Bool {
         let id = bundleID.lowercased()
         let roots = [
-            "wtf.zayd.offcomms", "com.hnc.discord", "com.hnc.discordcanary", "com.hnc.discordptb",
+            "wtf.zayd.turnoff", "com.hnc.discord", "com.hnc.discordcanary", "com.hnc.discordptb",
             "com.discord", "com.microsoft.teams", "com.microsoft.teams2", "com.microsoft.teams2canary",
             "us.zoom.xos", "com.tinyspeck.slackmacgap", "com.apple.facetime", "com.apple.ichat",
             "com.obsproject.obs-studio", "com.streamlabs.slobs", "com.cisco.webex", "com.cisco.webexmeetingsapp",

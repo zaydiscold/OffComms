@@ -45,7 +45,7 @@ struct AppPlayback: Equatable {
             devices.insert(route[0])
         }
         guard devices.count == 1, let device = devices.first, let uid = Inputs.uid(device),
-              !uid.hasPrefix("wtf.zayd.offcomms") else { return nil }
+              !uid.hasPrefix("wtf.zayd.turnoff") else { return nil }
         return Self(clients:clients.sorted(),device:device,uid:uid)
     }
 }
@@ -73,7 +73,7 @@ private final class PlaybackTap {
         guard AudioHardwareCreateProcessTap(desc,&tap) == noErr else { return false }
         let properties: [String:Any] = [
             kAudioAggregateDeviceNameKey:"TurnOff · Playback",
-            kAudioAggregateDeviceUIDKey:"wtf.zayd.offcomms.playback." + UUID().uuidString,
+            kAudioAggregateDeviceUIDKey:"wtf.zayd.turnoff.playback." + UUID().uuidString,
             kAudioAggregateDeviceIsPrivateKey:true,
             kAudioAggregateDeviceMainSubDeviceKey:route.uid,
             kAudioAggregateDeviceSubDeviceListKey:[[kAudioSubDeviceUIDKey:route.uid,kAudioSubDeviceInputChannelsKey:0] as [String:Any]],

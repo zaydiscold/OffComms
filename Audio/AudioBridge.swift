@@ -8,7 +8,7 @@ private struct BridgeError: LocalizedError {
 
 private enum Devices {
     static let system = AudioObjectID(kAudioObjectSystemObject)
-    static let uid = "wtf.zayd.offcomms.microphone"
+    static let uid = "wtf.zayd.turnoff.microphone"
 
     static func lookup(_ uid: String) -> AudioDeviceID {
         var address = AudioObjectPropertyAddress(

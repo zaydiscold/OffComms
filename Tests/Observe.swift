@@ -17,8 +17,8 @@ private struct Counts {
         guard let input = Inputs.driver, Inputs.uid(input) == Inputs.micUID else { throw Failure("TurnOff missing") }
         let hooks = CommandLine.arguments.dropFirst().first == "--hooks"
         if hooks {
-            guard let inputs = Inputs.scan(), inputs.allSatisfy({ ["wtf.zayd.offcomms","anomaly.hex"].contains($0.bundle) }),
-                  NSRunningApplication.runningApplications(withBundleIdentifier:"wtf.zayd.offcomms").count == 1, try Store.sessionIDs().isEmpty,
+            guard let inputs = Inputs.scan(), inputs.allSatisfy({ ["wtf.zayd.turnoff","anomaly.hex"].contains($0.bundle) }),
+                  NSRunningApplication.runningApplications(withBundleIdentifier:"wtf.zayd.turnoff").count == 1, try Store.sessionIDs().isEmpty,
                   Inputs.values(input,kAudioDevicePropertyDeviceIsRunningSomewhere)?.first == 0 else {
                 throw Failure("Requires TurnOff with no calls, other recording apps or sessions")
             }
